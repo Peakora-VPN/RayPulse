@@ -4,9 +4,6 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
-	"github.com/Peakora-VPN/RayPulse/config"
-	"github.com/Peakora-VPN/RayPulse/logger"
-	"github.com/Peakora-VPN/RayPulse/models"
 	"io"
 	"net"
 	"net/http"
@@ -17,7 +14,11 @@ import (
 	"strings"
 	"time"
 
+	"github.com/Peakora-VPN/RayPulse/config"
+	"github.com/Peakora-VPN/RayPulse/logger"
+	"github.com/Peakora-VPN/RayPulse/models"
 	"github.com/xtls/libxray/share"
+	"github.com/xtls/xray-core/infra/conf"
 )
 
 const (
@@ -67,6 +68,7 @@ type libXraySettings struct {
 }
 
 type libXrayStreamSettings struct {
+	Method              string                      `json:"method"`
 	Network             string                      `json:"network"`
 	Security            string                      `json:"security"`
 	TlsSettings         *libXrayTlsSettings         `json:"tlsSettings"`
@@ -85,12 +87,12 @@ type libXrayStreamSettings struct {
 }
 
 type libXrayTlsSettings struct {
-	ServerName           string   `json:"serverName"`
-	AllowInsecure        bool     `json:"allowInsecure"`
-	Fingerprint          string   `json:"fingerprint"`
-	Alpn                 []string `json:"alpn"`
-	PinnedPeerCertSha256 string   `json:"pinnedPeerCertSha256"`
-	VerifyPeerCertByName string   `json:"verifyPeerCertByName"`
+	ServerName           string          `json:"serverName"`
+	AllowInsecure        bool            `json:"allowInsecure"`
+	Fingerprint          string          `json:"fingerprint"`
+	Alpn                 conf.StringList `json:"alpn"`
+	PinnedPeerCertSha256 string          `json:"pinnedPeerCertSha256"`
+	VerifyPeerCertByName string          `json:"verifyPeerCertByName"`
 }
 
 type libXrayRealitySettings struct {
@@ -236,6 +238,7 @@ type ParseResult struct {
 
 func (p *Parser) Parse(subscriptionData string) (*ParseResult, error) {
 	sourceType := p.detectSourceType(subscriptionData)
+	remote := sourceType == "url"
 	logger.Debug("Detected source type: %s", sourceType)
 
 	var rawData []byte
@@ -264,16 +267,16 @@ func (p *Parser) Parse(subscriptionData string) (*ParseResult, error) {
 			return nil, fmt.Errorf("failed to read file: %v", err)
 		}
 	case "base64":
-		rawData = []byte(strings.TrimPrefix(subscriptionData, "base64://"))
-		rawData = []byte(strings.TrimPrefix(string(rawData), "data:text/plain;base64,"))
+		rawData = []byte(strings.TrimPrefix(strings.TrimPrefix(subscriptionData, "base64://"), "data:text/plain;base64,"))
 	default:
 		rawData = []byte(subscriptionData)
 	}
 
+	rawData = p.tryDecodeBase64(rawData)
 	trimmedData := strings.TrimSpace(string(rawData))
 	if strings.HasPrefix(trimmedData, "[") {
 		logger.Debug("Detected JSON array format")
-		configs, jsonErr := p.parseJSONConfigs(rawData)
+		configs, jsonErr := p.parseJSONConfigs(rawData, remote)
 		if jsonErr != nil {
 			return nil, jsonErr
 		}
@@ -282,7 +285,7 @@ func (p *Parser) Parse(subscriptionData string) (*ParseResult, error) {
 
 	if strings.HasPrefix(trimmedData, "{") {
 		logger.Debug("Detected single JSON object format")
-		configs, jsonErr := p.parseSingleJSONConfig(rawData)
+		configs, jsonErr := p.parseSingleJSONConfig(rawData, remote)
 		if jsonErr != nil {
 			return nil, jsonErr
 		}
@@ -598,7 +601,7 @@ func parseProxyURI(line string) *models.ProxyConfig {
 // parseViaLibXray attempts to parse all configs at once via libXray.
 // Returns parsed configs or nil if parsing fails.
 func (p *Parser) parseViaLibXray(cleanedData []byte, originalData map[string]*originalLinkData) []*models.ProxyConfig {
-	data, err := share.ConvertShareLinksToXrayJson(string(cleanedData), "")
+	data, err := share.ConvertShareLinksToXrayJson(filterShareLinks(string(cleanedData)), "")
 	if err != nil {
 		logger.Warn("Could not parse subscription share links: %v", err)
 		return nil
@@ -677,7 +680,7 @@ func nameGroupedProxies(remarks string, group []*models.ProxyConfig) {
 	}
 }
 
-func (p *Parser) parseJSONConfigs(data []byte) ([]*models.ProxyConfig, error) {
+func (p *Parser) parseJSONConfigs(data []byte, remote bool) ([]*models.ProxyConfig, error) {
 	var configs []struct {
 		Remarks   string            `json:"remarks"`
 		Outbounds []json.RawMessage `json:"outbounds"`
@@ -696,7 +699,7 @@ func (p *Parser) parseJSONConfigs(data []byte) ([]*models.ProxyConfig, error) {
 		var group []*models.ProxyConfig
 		for _, outboundRaw := range config.Outbounds {
 			proxyConfig, err := p.convertOutbound(outboundRaw, configIndex, nil)
-			if err != nil || proxyConfig == nil {
+			if err != nil || proxyConfig == nil || (remote && rejectLocalVLESSOptions(proxyConfig)) {
 				continue
 			}
 			group = append(group, proxyConfig)
@@ -713,7 +716,7 @@ func (p *Parser) parseJSONConfigs(data []byte) ([]*models.ProxyConfig, error) {
 	return proxyConfigs, nil
 }
 
-func (p *Parser) parseSingleJSONConfig(data []byte) ([]*models.ProxyConfig, error) {
+func (p *Parser) parseSingleJSONConfig(data []byte, remote bool) ([]*models.ProxyConfig, error) {
 	var config struct {
 		Remarks   string            `json:"remarks"`
 		Outbounds []json.RawMessage `json:"outbounds"`
@@ -730,7 +733,7 @@ func (p *Parser) parseSingleJSONConfig(data []byte) ([]*models.ProxyConfig, erro
 
 	for _, outboundRaw := range config.Outbounds {
 		proxyConfig, err := p.convertOutbound(outboundRaw, configIndex, nil)
-		if err != nil || proxyConfig == nil {
+		if err != nil || proxyConfig == nil || (remote && rejectLocalVLESSOptions(proxyConfig)) {
 			continue
 		}
 		proxyConfigs = append(proxyConfigs, proxyConfig)
@@ -747,9 +750,7 @@ func (p *Parser) parseSingleJSONConfig(data []byte) ([]*models.ProxyConfig, erro
 }
 
 func (p *Parser) cleanEmptyLines(data []byte) []byte {
-	decoded := p.tryDecodeBase64(data)
-
-	lines := strings.Split(string(decoded), "\n")
+	lines := strings.Split(string(data), "\n")
 	var cleanLines []string
 	for _, line := range lines {
 		trimmed := strings.TrimSpace(line)
@@ -1068,12 +1069,12 @@ func sanitizeMetricsLabels(in map[string]string) map[string]string {
 
 func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData map[string]*originalLinkData) (*models.ProxyConfig, error) {
 	var baseOutbound struct {
-		Protocol       string                 `json:"protocol"`
-		Tag            string                 `json:"tag"`
-		SendThrough    string                 `json:"sendThrough"`
-		Settings       json.RawMessage        `json:"settings"`
-		StreamSettings *libXrayStreamSettings `json:"streamSettings"`
-		MetricsLabels  map[string]string      `json:"metricsLabels"`
+		Protocol       string            `json:"protocol"`
+		Tag            string            `json:"tag"`
+		SendThrough    string            `json:"sendThrough"`
+		Settings       json.RawMessage   `json:"settings"`
+		StreamSettings json.RawMessage   `json:"streamSettings"`
+		MetricsLabels  map[string]string `json:"metricsLabels"`
 	}
 	if err := json.Unmarshal(raw, &baseOutbound); err != nil {
 		return nil, err
@@ -1090,7 +1091,7 @@ func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData ma
 		MetricsLabels: sanitizeMetricsLabels(baseOutbound.MetricsLabels),
 	}
 
-	if pc.Name == "" {
+	if pc.Name == "" || (pc.Protocol == "vless" && baseOutbound.Tag != "") {
 		pc.Name = baseOutbound.Tag
 	}
 
@@ -1196,10 +1197,18 @@ func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData ma
 		return nil, nil
 	}
 
+	var ss *libXrayStreamSettings
 	if baseOutbound.StreamSettings != nil {
-		ss := baseOutbound.StreamSettings
+		if err := json.Unmarshal(baseOutbound.StreamSettings, &ss); err != nil && pc.Protocol != "vless" {
+			return nil, err
+		}
+	}
+	if ss != nil {
 		pc.Type = ss.Network
 		pc.Security = ss.Security
+		if pc.Protocol == "vless" && ss.Method != "" {
+			pc.Type = ss.Method
+		}
 
 		if ss.TlsSettings != nil {
 			pc.SNI = ss.TlsSettings.ServerName
@@ -1220,7 +1229,7 @@ func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData ma
 			pc.ShortID = ss.RealitySettings.ShortId
 		}
 
-		if ss.Network == "raw" {
+		if pc.Type == "raw" {
 			pc.Type = "tcp"
 		}
 
@@ -1258,19 +1267,17 @@ func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData ma
 			}
 		}
 
-		if ss.HttpupgradeSettings != nil {
+		if ss.HttpupgradeSettings != nil && (pc.Protocol != "vless" || pc.Type == "httpupgrade") {
 			pc.Type = "httpupgrade"
 			pc.Path = ss.HttpupgradeSettings.Path
 			pc.Host = ss.HttpupgradeSettings.Host
 		}
 
-		if (ss.Network == "kcp" || ss.Network == "mkcp") && len(ss.KcpSettings) > 0 {
+		if (pc.Type == "kcp" || pc.Type == "mkcp") && len(ss.KcpSettings) > 0 {
 			pc.RawKcpSettings = string(ss.KcpSettings)
 		}
 
-		if ss.Network == "xhttp" || ss.Network == "splithttp" {
-			pc.Type = ss.Network
-
+		if pc.Type == "xhttp" || pc.Type == "splithttp" {
 			var rawSettings json.RawMessage
 			if len(ss.XhttpSettings) > 0 {
 				rawSettings = ss.XhttpSettings
@@ -1338,7 +1345,7 @@ func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData ma
 
 	key := fmt.Sprintf("%s:%d", pc.Server, pc.Port)
 	if orig, ok := originalData[key]; ok {
-		if pc.Encryption == "" || pc.Encryption == "none" {
+		if pc.Protocol != "vless" && (pc.Encryption == "" || pc.Encryption == "none") {
 			if orig.Encryption != "" {
 				pc.Encryption = orig.Encryption
 			}
@@ -1350,6 +1357,13 @@ func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData ma
 
 	if err := pc.Validate(); err != nil {
 		return nil, err
+	}
+	if pc.Protocol == "vless" {
+		vless, err := decodeVLESSOutbound(raw)
+		if err != nil {
+			return nil, err
+		}
+		pc.VLESSOutbound = vless
 	}
 
 	pc.StableID = pc.GenerateStableID()
@@ -1440,7 +1454,7 @@ func (p *Parser) parseSingleConfigFile(data []byte, startIndex int) ([]*models.P
 	trimmedData := strings.TrimSpace(string(data))
 
 	if strings.HasPrefix(trimmedData, "[") {
-		return p.parseJSONConfigs(data)
+		return p.parseJSONConfigs(data, false)
 	}
 
 	if strings.HasPrefix(trimmedData, "{") {

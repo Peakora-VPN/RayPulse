@@ -46,6 +46,7 @@ type ProxyConfig struct {
 	StableID             string
 	RawXhttpSettings     string
 	RawKcpSettings       string
+	VLESSOutbound        map[string]any `json:"-"`
 	SubName              string
 	GroupName            string
 

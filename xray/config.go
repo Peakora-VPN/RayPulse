@@ -4,7 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"maps"
 	"os"
+	"path/filepath"
 	"strings"
 
 	"github.com/Peakora-VPN/RayPulse/logger"
@@ -85,7 +87,7 @@ func (g *ConfigGenerator) GenerateValidatedConfig(proxies []*models.ProxyConfig,
 
 		buildErr := validateConfigBuild(configBytes)
 		if buildErr == nil {
-			if err := os.WriteFile(filename, configBytes, 0644); err != nil {
+			if err := writeConfig(filename, configBytes); err != nil {
 				return current, fmt.Errorf("error saving config: %v", err)
 			}
 			if len(current) != len(proxies) {
@@ -117,6 +119,23 @@ func (g *ConfigGenerator) GenerateValidatedConfig(proxies []*models.ProxyConfig,
 			return nil, fmt.Errorf("no buildable proxy configurations: %w", buildErr)
 		}
 	}
+}
+
+func writeConfig(filename string, data []byte) error {
+	file, err := os.CreateTemp(filepath.Dir(filename), ".raypulse-*.json")
+	if err != nil {
+		return err
+	}
+	defer os.Remove(file.Name())
+	_, writeErr := file.Write(data)
+	closeErr := file.Close()
+	if writeErr != nil {
+		return writeErr
+	}
+	if closeErr != nil {
+		return closeErr
+	}
+	return os.Rename(file.Name(), filename)
 }
 
 func (g *ConfigGenerator) generateInbounds(proxies []*models.ProxyConfig, startPort int) []map[string]interface{} {
@@ -151,7 +170,9 @@ func (g *ConfigGenerator) generateOutbounds(proxies []*models.ProxyConfig) []map
 	outbounds = append(outbounds, map[string]interface{}{
 		"tag":      "direct",
 		"protocol": "freedom",
-		"settings": map[string]interface{}{"domainStrategy": "UseIP"},
+		"streamSettings": map[string]any{
+			"sockopt": map[string]any{"domainStrategy": "UseIP"},
+		},
 	})
 
 	outbounds = append(outbounds, map[string]interface{}{
@@ -161,18 +182,64 @@ func (g *ConfigGenerator) generateOutbounds(proxies []*models.ProxyConfig) []map
 	})
 
 	for _, proxy := range proxies {
-		outbound := g.generateProxyOutbound(proxy)
-		outbounds = append(outbounds, outbound)
+		if proxy.VLESSOutbound != nil {
+			outbounds = append(outbounds, generateNativeVLESSOutbound(proxy))
+		} else {
+			outbounds = append(outbounds, g.generateProxyOutbound(proxy))
+		}
 	}
 
 	return outbounds
 }
 
-// GenerateProxyOutbound returns the xray outbound configuration map for a single
-// proxy. It is exported so the web layer can surface a sanitized view of the
-// generated config for debugging without rebuilding the whole config.
+// GenerateProxyOutbound projects connection details for the web API.
 func (g *ConfigGenerator) GenerateProxyOutbound(proxy *models.ProxyConfig) map[string]interface{} {
+	if proxy.VLESSOutbound != nil {
+		// Native settings can contain arbitrary credentials, including headers.
+		details := *proxy
+		details.RawXhttpSettings = ""
+		details.RawKcpSettings = ""
+		return g.generateProxyOutbound(&details)
+	}
 	return g.generateProxyOutbound(proxy)
+}
+
+func generateNativeVLESSOutbound(proxy *models.ProxyConfig) map[string]any {
+	outbound := maps.Clone(proxy.VLESSOutbound)
+	outbound["tag"] = outboundTag(proxy)
+	settings, _ := outbound["settings"].(map[string]any)
+	if settings == nil {
+		return outbound
+	}
+	settings = maps.Clone(settings)
+	outbound["settings"] = settings
+	if address, _ := settings["address"].(string); address != "" {
+		settings["address"] = proxy.Server
+		if settings["encryption"] == nil || settings["encryption"] == "" {
+			settings["encryption"] = "none"
+		}
+		return outbound
+	}
+
+	vnext, _ := settings["vnext"].([]any)
+	if len(vnext) == 1 {
+		endpoint, _ := vnext[0].(map[string]any)
+		if endpoint != nil {
+			endpoint = maps.Clone(endpoint)
+			endpoint["address"] = proxy.Server
+			settings["vnext"] = []any{endpoint}
+			users, _ := endpoint["users"].([]any)
+			if len(users) == 1 {
+				user, _ := users[0].(map[string]any)
+				if user != nil && (user["encryption"] == nil || user["encryption"] == "") {
+					user = maps.Clone(user)
+					user["encryption"] = "none"
+					endpoint["users"] = []any{user}
+				}
+			}
+		}
+	}
+	return outbound
 }
 
 func (g *ConfigGenerator) generateProxyOutbound(proxy *models.ProxyConfig) map[string]interface{} {

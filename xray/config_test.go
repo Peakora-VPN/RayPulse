@@ -97,7 +97,7 @@ func streamSettingsOf(t *testing.T, configBytes []byte) map[string]json.RawMessa
 		t.Fatalf("failed to parse generated config: %v", err)
 	}
 	for _, ob := range parsed.Outbounds {
-		if ob.StreamSettings != nil {
+		if ob.Protocol != "freedom" && ob.StreamSettings != nil {
 			return ob.StreamSettings
 		}
 	}
