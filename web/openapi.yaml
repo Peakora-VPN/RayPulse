@@ -311,7 +311,7 @@ components:
           example: 300
         checkMethod:
           type: string
-          enum: [ip, status, download, proxy, proxy-head]
+          enum: [ip, status, download, proxy, proxy-head, tcp, icmp]
           example: "ip"
         pingMode:
           type: string

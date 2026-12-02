@@ -1161,7 +1161,7 @@
 
           proxies: [
             {{ range $.Endpoints }}
-            { name: "{{.Name}}", protocol: "{{.Protocol}}", stableId: "{{.StableID}}", groupName: "{{.GroupName}}", {{ if $.ShowServerDetails }}serverInfo: "{{.ServerInfo}}", proxyPort: {{.ProxyPort}}, {{ end }}{{ if not $.IsPublic }}url: "{{.URL}}", {{ end }}index: {{.Index}}, status: {{.Status}}, latency: "{{ formatLatency .Latency }}", latencyMs: {{ .Latency.Milliseconds }}, attempts: {{.Attempts}} },
+            { name: "{{.Name}}", protocol: "{{.Protocol}}", stableId: "{{.StableID}}", groupName: "{{.GroupName}}", {{ if $.ShowServerDetails }}serverInfo: "{{.ServerInfo}}", proxyPort: {{.ProxyPort}}, {{ end }}{{ if not $.IsPublic }}url: "{{.URL}}", {{ end }}index: {{.Index}}, status: {{.Status}}, latency: "{{ formatLatency .Status .Latency }}", latencyMs: {{ .Latency.Milliseconds }}, attempts: {{.Attempts}} },
             {{ end }}
           ],
 
@@ -1392,7 +1392,7 @@
                   if (proxy) {
                     proxy.status = updated.online;
                     proxy.latencyMs = updated.latencyMs;
-                    proxy.latency = updated.latencyMs > 0 ? updated.latencyMs + 'ms' : 'n/a';
+                    proxy.latency = updated.online ? updated.latencyMs + 'ms' : 'n/a';
                     proxy.attempts = updated.attempts;
                   }
                 });
@@ -1402,7 +1402,7 @@
                   if (updated) {
                     this.badgeProxy.status = updated.online;
                     this.badgeProxy.latencyMs = updated.latencyMs;
-                    this.badgeProxy.latency = updated.latencyMs > 0 ? updated.latencyMs + 'ms' : 'n/a';
+                    this.badgeProxy.latency = updated.online ? updated.latencyMs + 'ms' : 'n/a';
                   }
                 }
               }

@@ -44,6 +44,8 @@ To measure latency through Xray, set `PROXY_CHECK_METHOD=proxy` for GET or `prox
 
 `PROXY_TIMEOUT` sets the timeout in seconds for the entire attempt. Retries repeat the selected mode. A warm-up request counts as part of the attempt.
 
+Set `PROXY_CHECK_METHOD=tcp` to time the connection to the node's TCP port, or `PROXY_CHECK_METHOD=icmp` to time an ICMP echo to its host. These checks run directly from RayPulse. Use a proxy ping to verify traffic through the tunnel, especially for UDP transports such as Hysteria 2 and WireGuard. ICMP needs permission to open a ping socket. If Docker denies it on Linux, allow the container's group with `--sysctl "net.ipv4.ping_group_range=1000 1000"` when creating the container.
+
 ## Upgrading from Xray Checker
 
 Update the image reference or executable to `raypulse`. Keep your existing environment variables, API paths, and Prometheus queries using `xray_proxy_*`. If your subscription provider expects the original client identifier, set `SUBSCRIPTION_USER_AGENT=Xray-Checker`. Xray-core 26.11.9 rejects public VLESS endpoints without TLS, REALITY, or VLESS encryption. TLS endpoints require valid certificate verification.

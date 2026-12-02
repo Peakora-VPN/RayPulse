@@ -18,8 +18,8 @@ var indexTmpl *template.Template
 func init() {
 	var err error
 	funcMap := template.FuncMap{
-		"formatLatency": func(d time.Duration) string {
-			if d == 0 {
+		"formatLatency": func(online bool, d time.Duration) string {
+			if !online {
 				return "n/a"
 			}
 			return fmt.Sprintf("%dms", d.Milliseconds())

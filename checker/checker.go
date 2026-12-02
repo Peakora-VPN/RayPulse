@@ -127,36 +127,8 @@ func (pc *ProxyChecker) checkProxyInternal(proxy *models.ProxyConfig) {
 	}
 
 	metricKey := proxyMetricKey(proxy)
-
-	proxyURL := fmt.Sprintf("socks5://127.0.0.1:%d", pc.startPort+proxy.Index)
-	proxyURLParsed, err := url.Parse(proxyURL)
-	if err != nil {
-		logger.Error("Error parsing proxy URL %s: %v", proxyURL, err)
-		pc.results.Store(metricKey, CheckResult{LastCheck: time.Now().Unix()})
-		return
-	}
-
-	client := &http.Client{
-		Transport: &http.Transport{
-			Proxy:             http.ProxyURL(proxyURLParsed),
-			DisableKeepAlives: true,
-		},
-		Timeout: time.Second * time.Duration(pc.ipCheckTimeout),
-	}
-
-	var check func(*http.Client) (bool, string, time.Duration, error)
-	switch pc.checkMethod {
-	case "ip":
-		check = pc.checkByIP
-	case "status":
-		check = pc.checkByGen
-	case "proxy", "proxy-head":
-		client.Transport.(*http.Transport).DisableKeepAlives = pc.ping.Mode != "keepalive"
-		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
-		check = pc.checkByProxyPing
-	case "download":
-		check = pc.checkByDownload
-	default:
+	check := pc.probe(proxy)
+	if check == nil {
 		logger.Error("Invalid check method: %s", pc.checkMethod)
 		return
 	}
@@ -164,7 +136,7 @@ func (pc *ProxyChecker) checkProxyInternal(proxy *models.ProxyConfig) {
 	var result CheckResult
 	for remaining := pc.retry.Count; ; remaining-- {
 		result.Attempts++
-		success, message, latency, err := check(client)
+		success, message, latency, err := check()
 		if success && err == nil {
 			result.Online = true
 			result.Latency = latency
@@ -183,6 +155,33 @@ func (pc *ProxyChecker) checkProxyInternal(proxy *models.ProxyConfig) {
 	}
 	result.LastCheck = time.Now().Unix()
 	pc.results.Store(metricKey, result)
+}
+
+func (pc *ProxyChecker) probe(proxy *models.ProxyConfig) func() (bool, string, time.Duration, error) {
+	if pc.checkMethod == "tcp" || pc.checkMethod == "icmp" {
+		return func() (bool, string, time.Duration, error) { return pc.checkDirectPing(proxy) }
+	}
+
+	proxyURL := &url.URL{Scheme: "socks5", Host: fmt.Sprintf("127.0.0.1:%d", pc.startPort+proxy.Index)}
+	transport := &http.Transport{Proxy: http.ProxyURL(proxyURL), DisableKeepAlives: true}
+	client := &http.Client{Transport: transport, Timeout: time.Duration(pc.ipCheckTimeout) * time.Second}
+
+	var check func(*http.Client) (bool, string, time.Duration, error)
+	switch pc.checkMethod {
+	case "ip":
+		check = pc.checkByIP
+	case "status":
+		check = pc.checkByGen
+	case "proxy", "proxy-head":
+		transport.DisableKeepAlives = pc.ping.Mode != "keepalive"
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		check = pc.checkByProxyPing
+	case "download":
+		check = pc.checkByDownload
+	default:
+		return nil
+	}
+	return func() (bool, string, time.Duration, error) { return check(client) }
 }
 
 func (pc *ProxyChecker) checkByIP(client *http.Client) (bool, string, time.Duration, error) {

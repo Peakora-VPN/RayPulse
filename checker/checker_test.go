@@ -5,6 +5,8 @@ import (
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os/exec"
+	"runtime"
 	"strings"
 	"sync"
 	"sync/atomic"
@@ -162,6 +164,46 @@ func startTestSOCKS(t *testing.T, target *httptest.Server) int {
 	}
 	t.Cleanup(func() { socks.Close() })
 	return port
+}
+
+func TestTCPPing(t *testing.T) {
+	listener, err := net.Listen("tcp4", "127.0.0.1:0")
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { listener.Close() })
+	proxy := mkProxy("127.0.0.1", "Test", "test")
+	proxy.Port = listener.Addr().(*net.TCPAddr).Port
+	pc := NewProxyChecker([]*models.ProxyConfig{proxy}, 0, "", 2, "", "", 0, 0, "tcp", 0, RetryPolicy{Count: 1}, PingOptions{})
+
+	pc.CheckAllProxies()
+	if result, found := pc.GetProxyResultByStableID(proxy.StableID); !found || !result.Online || result.Attempts != 1 {
+		t.Fatalf("open TCP port: got %+v, found=%v", result, found)
+	}
+	listener.Close()
+	pc.CheckAllProxies()
+	if result, found := pc.GetProxyResultByStableID(proxy.StableID); !found || result.Online || result.Attempts != 2 || result.Latency != 0 {
+		t.Fatalf("closed TCP port: got %+v, found=%v", result, found)
+	}
+}
+
+func TestICMPPing(t *testing.T) {
+	for _, host := range []string{"127.0.0.1", "::1"} {
+		t.Run(host, func(t *testing.T) {
+			if runtime.GOOS == "windows" && host == "::1" {
+				if err := exec.Command("ping.exe", "-6", "-n", "1", host).Run(); err != nil {
+					t.Skipf("system ping cannot reach the IPv6 loopback: %v", err)
+				}
+			}
+			proxy := mkProxy(host, "Test", "test")
+			proxy.Port = 0
+			pc := NewProxyChecker([]*models.ProxyConfig{proxy}, 0, "", 2, "", "", 0, 0, "icmp", 0, RetryPolicy{}, PingOptions{})
+			pc.CheckAllProxies()
+			if result, found := pc.GetProxyResultByStableID(proxy.StableID); !found || !result.Online || result.Attempts != 1 {
+				t.Fatalf("ICMP loopback: got %+v, found=%v", result, found)
+			}
+		})
+	}
 }
 
 // peakTracker records the maximum number of concurrent calls seen.
