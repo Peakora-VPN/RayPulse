@@ -4,10 +4,10 @@ import starlight from "@astrojs/starlight";
 
 // https://astro.build/config
 export default defineConfig({
-  site: "https://xray-checker.kutovoy.dev",
+  site: process.env.DOCS_SITE_URL,
   integrations: [
     starlight({
-      title: "Xray Checker",
+      title: "RayPulse",
       favicon: "/favicon.svg",
       logo: {
         light: "./src/assets/logo-light.svg",
@@ -42,7 +42,7 @@ export default defineConfig({
           tag: "meta",
           attrs: {
             name: "apple-mobile-web-app-title",
-            content: "Xray Checker",
+            content: "RayPulse",
           },
         },
         {
@@ -52,39 +52,16 @@ export default defineConfig({
             href: "/site.webmanifest",
           },
         },
-        // Plausible Analytics
-        {
-          tag: "script",
-          attrs: {
-            async: true,
-            src: "https://ps.log.rw/js/pa-mlJHNSq4iSgTf0o8D8qJM.js",
-          },
-        },
-        {
-          tag: "script",
-          content:
-            'window.plausible=window.plausible||function(){(plausible.q=plausible.q||[]).push(arguments)},plausible.init=plausible.init||function(i){plausible.o=i||{}};plausible.init()',
-        },
       ],
       editLink: {
-        baseUrl: "https://github.com/kutovoys/xray-checker/edit/main/docs/",
+        baseUrl: "https://github.com/Peakora-VPN/RayPulse/edit/main/docs/",
       },
       customCss: ["./src/styles/custom.css"],
       social: [
         {
           icon: "github",
           label: "GitHub",
-          href: "https://github.com/kutovoys/xray-checker",
-        },
-        {
-          icon: "telegram",
-          label: "Telegram",
-          href: "https://t.me/+VEzFQmaTZcQ5ZGYy",
-        },
-        {
-          icon: "linkedin",
-          label: "LinkedIn",
-          href: "https://www.linkedin.com/in/kutovoys/",
+          href: "https://github.com/Peakora-VPN/RayPulse",
         },
       ],
       defaultLocale: "root",
@@ -342,43 +319,6 @@ export default defineConfig({
                 fa: "راهنمای توسعه",
               },
               link: "/contributing/guide",
-            },
-          ],
-        },
-        {
-          label: "Other Software",
-          translations: {
-            fa: "نرم‌افزارهای دیگر",
-          },
-          items: [
-            {
-              label: "Xray Torrent Blocker",
-              link: "https://github.com/kutovoys/xray-torrent-blocker",
-            },
-            {
-              label: "Speedtest Exporter",
-              link: "https://github.com/kutovoys/speedtest-exporter",
-            },
-            {
-              label: "Marzban Exporter",
-              link: "https://github.com/kutovoys/marzban-exporter",
-            },
-          ],
-        },
-        {
-          label: "VPN Recommendation",
-          translations: {
-            ru: "Рекомендуем",
-            fa: "VPN پیشنهادی",
-          },
-          items: [
-            {
-              label: "BlancVPN",
-              link: "https://getblancvpn.com/pricing?promo=klugscl&ref=xc-doc",
-              badge: { text: "KLUGSCL", variant: "success" },
-              attrs: {
-                class: "blanc-vpn-menu-item",
-              },
             },
           ],
         },

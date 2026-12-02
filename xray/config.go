@@ -6,8 +6,9 @@ import (
 	"fmt"
 	"os"
 	"strings"
-	"xray-checker/logger"
-	"xray-checker/models"
+
+	"github.com/Peakora-VPN/RayPulse/logger"
+	"github.com/Peakora-VPN/RayPulse/models"
 
 	"github.com/xtls/xray-core/infra/conf/serial"
 )
@@ -58,9 +59,9 @@ func extractFailingOutboundTag(errMsg string) string {
 	}
 	rest := errMsg[i+len(marker):]
 	if j := strings.Index(rest, " > "); j >= 0 {
-		return strings.TrimSpace(rest[:j])
+		return rest[:j]
 	}
-	return strings.TrimSpace(rest)
+	return rest
 }
 
 // shortBuildReason returns the leaf segment of xray's ">"-chained error message.
@@ -105,19 +106,16 @@ func (g *ConfigGenerator) GenerateValidatedConfig(proxies []*models.ProxyConfig,
 		}
 
 		if idx < 0 {
-			// Failure can't be attributed to a single proxy — keep the config so the
-			// error surfaces at startup instead of silently dropping everything.
-			logger.Error("Xray config build failed and no offending proxy could be identified; keeping config as-is: %v", buildErr)
-			if werr := os.WriteFile(filename, configBytes, 0644); werr != nil {
-				return current, werr
-			}
-			return current, nil
+			return nil, fmt.Errorf("error building Xray config: %w", buildErr)
 		}
 
 		bad := current[idx]
 		logger.Warn("Excluding proxy %q (%s %s:%d): xray rejected its config: %s",
 			bad.Name, bad.Protocol, bad.Server, bad.Port, shortBuildReason(buildErr))
 		current = append(current[:idx:idx], current[idx+1:]...)
+		if len(current) == 0 {
+			return nil, fmt.Errorf("no buildable proxy configurations: %w", buildErr)
+		}
 	}
 }
 
@@ -364,7 +362,7 @@ func (g *ConfigGenerator) generateStreamSettings(proxy *models.ProxyConfig) map[
 		realitySettings := map[string]interface{}{
 			"serverName":  proxy.SNI,
 			"fingerprint": proxy.Fingerprint,
-			"publicKey":   proxy.PublicKey,
+			"password":    proxy.PublicKey,
 		}
 		if proxy.ShortID != "" {
 			realitySettings["shortId"] = proxy.ShortID

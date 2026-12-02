@@ -1,11 +1,11 @@
 ---
 title: مرجع API
-description: مرجع API Xray Checker
+description: مرجع API RayPulse
 ---
 
 ## نمای کلی
 
-Xray Checker هم endpointهای HTTP عمومی و هم محافظت شده ارائه می‌دهد. endpointهای محافظت شده وقتی `METRICS_PROTECTED=true` تنظیم شده باشد نیاز به احراز هویت خواهند داشت.
+RayPulse هم endpointهای HTTP عمومی و هم محافظت شده ارائه می‌دهد. endpointهای محافظت شده وقتی `METRICS_PROTECTED=true` تنظیم شده باشد نیاز به احراز هویت خواهند داشت.
 
 ## نقاط پایانی عمومی
 
@@ -277,7 +277,7 @@ http://username:password@localhost:2112/config/a1b2c3d4e5f67890
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     basic_auth:
       username: "username"

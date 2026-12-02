@@ -3,7 +3,7 @@ title: Public Status Page
 description: Share proxy status with your users
 ---
 
-Xray Checker includes a built-in public status page that allows you to share proxy availability information with your users without exposing sensitive configuration details.
+RayPulse includes a built-in public status page that allows you to share proxy availability information with your users without exposing sensitive configuration details.
 
 ## Overview
 
@@ -27,7 +27,7 @@ WEB_PUBLIC=true
 Or use the CLI flag:
 
 ```bash
-xray-checker --web-public
+raypulse --web-public
 ```
 
 ## What's Hidden in Public Mode

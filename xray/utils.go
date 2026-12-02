@@ -4,7 +4,7 @@ import (
 	"sort"
 	"strings"
 
-	"xray-checker/models"
+	"github.com/Peakora-VPN/RayPulse/models"
 )
 
 func PrepareProxyConfigs(proxies []*models.ProxyConfig) {

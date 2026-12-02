@@ -92,7 +92,7 @@ METRICS_PORT=9090
 شما دامنه خودتان را دارید، your-domain.com، با یک وب‌سایت در حال اجرا روی آن،
 و می‌خواهید نظارت را در `your-domain.com/xray/monitor` نمایش دهید.
 
-Xray Checker را روی همان سروری که وب‌سایت شما میزبانی می‌شود اجرا کنید.
+RayPulse را روی همان سروری که وب‌سایت شما میزبانی می‌شود اجرا کنید.
 پارامتر `-p 127.0.0.1:2112:2112` تضمین می‌کند که دسترسی مستقیم
 به آن فقط از خود سرور امکان‌پذیر است:
 
@@ -110,7 +110,7 @@ docker run -d \
   -e METRICS_PROTECTED=true \
   -e METRICS_USERNAME=custom_user \
   -e METRICS_PASSWORD=custom_pass \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 فایل پیکربندی nginx را باز کنید (`sudo nano /etc/nginx/your-domain.com`)، بخش اصلی را پیدا کنید:
@@ -127,14 +127,14 @@ server {
 
 و ۳ location جدید را در آنجا قرار دهید:
 
-```config
+```nginx
 
     # مدیریت /xray/monitor بدون اسلش انتهایی
     location = /xray/monitor {
         return 301 https://$host$request_uri/;
     }
 
-    # مدیریت /xray/monitor/ - ریدایرکت به پورت داکر xray checker
+    # مسیر /xray/monitor/ را به کانتینر RayPulse هدایت کنید
     location /xray/monitor/ {
         proxy_pass http://127.0.0.1:2112/xray/monitor/;
         proxy_set_header Host $host;

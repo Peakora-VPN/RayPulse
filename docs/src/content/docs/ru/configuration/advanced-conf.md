@@ -108,7 +108,7 @@ docker run -d \
   -e METRICS_PROTECTED=true \
   -e METRICS_USERNAME=custom_user \
   -e METRICS_PASSWORD=custom_pass \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 Откройте файл с настройками nginx (`sudo nano /etc/nginx/your-domain.com`),
@@ -124,7 +124,7 @@ server {
 }
 ```
 
-Добавьте в неё 2 новых location для переадресации запросов на запущенный xray-checker:
+Добавьте в неё 2 новых location для переадресации запросов на запущенный raypulse:
 
 ```nginx
 
@@ -133,7 +133,7 @@ server {
         return 301 https://$host$request_uri/;
     }
 
-    # Обработка адреса  /xray/monitor/ - редирект на xray-checker
+    # Обработка адреса  /xray/monitor/ - редирект на raypulse
     location /xray/monitor/ {
         proxy_pass http://127.0.0.1:2112/xray/monitor/;
         proxy_set_header Host $host;

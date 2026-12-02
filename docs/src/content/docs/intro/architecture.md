@@ -1,11 +1,11 @@
 ---
 title: Architecture
-description: Architecture of Xray Checker
+description: Architecture of RayPulse
 ---
 
 ## System Components
 
-Xray Checker consists of several key components working together to provide comprehensive proxy monitoring:
+RayPulse consists of several key components working together to provide comprehensive proxy monitoring:
 
 ### Core Components
 

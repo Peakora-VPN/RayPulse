@@ -7,7 +7,7 @@ import BadgePlayground from '../../../components/BadgePlayground.astro';
 
 ## Badge System
 
-Xray Checker includes a badge system that allows you to embed proxy status indicators anywhere. Badges are perfect for:
+RayPulse includes a badge system that allows you to embed proxy status indicators anywhere. Badges are perfect for:
 
 - Status pages
 - Dashboards
@@ -17,11 +17,7 @@ Xray Checker includes a badge system that allows you to embed proxy status indic
 
 ## Interactive Builder
 
-Use this playground to configure and preview your badge. Enter your Xray Checker URL and a proxy's Stable ID to get started.
-
-:::tip[No instance yet?]
-Try badges on our public demo: [demo-xray-checker.kutovoy.dev](https://demo-xray-checker.kutovoy.dev/). Use proxies from the demo to experiment with different badge styles.
-:::
+Use this playground to configure and preview your badge. Enter your RayPulse URL and a proxy's Stable ID to get started.
 
 <BadgePlayground />
 
@@ -45,7 +41,7 @@ Try badges on our public demo: [demo-xray-checker.kutovoy.dev](https://demo-xray
 Each proxy has a unique `stableId` that persists across restarts. Get it from the API:
 
 ```bash
-curl https://your-xray-checker.com/api/v1/public/proxies
+curl https://your-raypulse.com/api/v1/public/proxies
 ```
 
 Response includes `stableId` for each proxy:

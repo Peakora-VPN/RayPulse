@@ -5,7 +5,7 @@ description: Check methods options and examples
 
 ## Check Methods
 
-Xray Checker supports three methods for verifying proxy functionality.
+RayPulse supports three methods for verifying proxy functionality.
 
 :::note[Latency Measurement]
 All check methods measure latency using **TTFB (Time To First Byte)** - the time from request start until the first byte of the response is received. This provides consistent and accurate latency measurements across all methods.

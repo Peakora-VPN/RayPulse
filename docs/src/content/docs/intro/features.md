@@ -1,6 +1,6 @@
 ---
 title: Features
-description: Xray Checker Features
+description: RayPulse Features
 tableOfContents: false
 ---
 
@@ -72,5 +72,5 @@ tableOfContents: false
 - 🐳 Can be run both in a [Docker container](/usage/docker) (including Docker Compose) and as a [standalone CLI application](/usage/cli)
 
 :::tip[💡 Quick Start]
-To start using Xray Checker right now, go to the [Quick Start](/intro/quick-start) section
+To start using RayPulse right now, go to the [Quick Start](/intro/quick-start) section
 :::

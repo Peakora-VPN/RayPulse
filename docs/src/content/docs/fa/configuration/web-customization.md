@@ -3,7 +3,7 @@ title: سفارشی‌سازی وب
 description: سفارشی‌سازی رابط وب با قالب‌ها، استایل‌ها و فایل‌های خودتان
 ---
 
-Xray Checker امکان سفارشی‌سازی کامل رابط وب را فراهم می‌کند. می‌توانید قالب پیش‌فرض را جایگزین کنید، استایل‌های سفارشی اضافه کنید، لوگو و favicon را تغییر دهید و هر فایل استاتیک دیگری اضافه کنید.
+RayPulse امکان سفارشی‌سازی کامل رابط وب را فراهم می‌کند. می‌توانید قالب پیش‌فرض را جایگزین کنید، استایل‌های سفارشی اضافه کنید، لوگو و favicon را تغییر دهید و هر فایل استاتیک دیگری اضافه کنید.
 
 ## فعال‌سازی فایل‌های سفارشی
 
@@ -14,7 +14,7 @@ Xray Checker امکان سفارشی‌سازی کامل رابط وب را فر
 WEB_CUSTOM_ASSETS_PATH=/path/to/custom
 
 # فلگ CLI
-xray-checker --web-custom-assets-path=/path/to/custom
+raypulse --web-custom-assets-path=/path/to/custom
 ```
 
 اگر مسیر تنظیم شده و پوشه وجود داشته باشد، فایل‌های سفارشی در زمان راه‌اندازی بارگذاری می‌شوند.
@@ -126,7 +126,7 @@ custom/
 
 | متغیر | نوع | توضیحات |
 |-------|-----|---------|
-| `.Version` | string | نسخه Xray Checker |
+| `.Version` | string | نسخه RayPulse |
 | `.Host` | string | هاست سرور |
 | `.Port` | string | پورت سرور |
 | `.CheckInterval` | int | فاصله بررسی پروکسی به ثانیه |
@@ -216,8 +216,8 @@ custom/
 
 ```yaml
 services:
-  xray-checker:
-    image: kutovoys/xray-checker:latest
+  raypulse:
+    image: peakoravpn/raypulse:latest
     volumes:
       - ./custom:/app/custom:ro
     environment:

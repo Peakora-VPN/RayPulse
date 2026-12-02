@@ -3,7 +3,7 @@ title: Web Customization
 description: Customize the web interface with your own templates, styles, and assets
 ---
 
-Xray Checker allows full customization of the web interface. You can replace the default template, add custom styles, change the logo, favicon, and add any other static files.
+RayPulse allows full customization of the web interface. You can replace the default template, add custom styles, change the logo, favicon, and add any other static files.
 
 ## Enabling Custom Assets
 
@@ -14,7 +14,7 @@ Set the path to your custom assets directory:
 WEB_CUSTOM_ASSETS_PATH=/path/to/custom
 
 # CLI flag
-xray-checker --web-custom-assets-path=/path/to/custom
+raypulse --web-custom-assets-path=/path/to/custom
 ```
 
 If the path is set and the directory exists, custom assets will be loaded at startup.
@@ -126,7 +126,7 @@ Custom templates may break after updates if the data structure changes. Use at y
 
 | Variable | Type | Description |
 |----------|------|-------------|
-| `.Version` | string | Xray Checker version |
+| `.Version` | string | RayPulse version |
 | `.Host` | string | Server host |
 | `.Port` | string | Server port |
 | `.CheckInterval` | int | Proxy check interval in seconds |
@@ -216,8 +216,8 @@ Custom templates may break after updates if the data structure changes. Use at y
 
 ```yaml
 services:
-  xray-checker:
-    image: kutovoys/xray-checker:latest
+  raypulse:
+    image: peakoravpn/raypulse:latest
     volumes:
       - ./custom:/app/custom:ro
     environment:

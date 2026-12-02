@@ -1,6 +1,6 @@
 ---
 title: Docker
-description: Running Xray Checker with Docker and Docker Compose
+description: Running RayPulse with Docker and Docker Compose
 ---
 
 ### Basic Docker Usage
@@ -8,7 +8,7 @@ description: Running Xray Checker with Docker and Docker Compose
 Pull the latest image:
 
 ```bash
-docker pull kutovoys/xray-checker
+docker pull peakoravpn/raypulse
 ```
 
 Run with minimal configuration:
@@ -17,7 +17,7 @@ Run with minimal configuration:
 docker run -d \
   -e SUBSCRIPTION_URL=https://your-subscription-url/sub \
   -p 2112:2112 \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 ### Multiple Subscriptions
@@ -29,7 +29,7 @@ docker run -d \
   -e SUBSCRIPTION_URL=https://provider1.com/sub,https://provider2.com/sub,file:///config/local.json \
   -v /path/to/configs:/config \
   -p 2112:2112 \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 Or use CLI arguments for cleaner multi-subscription setup:
@@ -37,7 +37,7 @@ Or use CLI arguments for cleaner multi-subscription setup:
 ```bash
 docker run -d \
   -p 2112:2112 \
-  kutovoys/xray-checker \
+  peakoravpn/raypulse \
   --subscription-url=https://provider1.com/sub \
   --subscription-url=https://provider2.com/sub
 ```
@@ -75,7 +75,7 @@ docker run -d \
   -e LOG_LEVEL=info \
   -e RUN_ONCE=false \
   -p 2112:2112 \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 ### Docker Compose
@@ -84,8 +84,8 @@ Basic docker-compose.yml:
 
 ```yaml
 services:
-  xray-checker:
-    image: kutovoys/xray-checker
+  raypulse:
+    image: peakoravpn/raypulse
     environment:
       - SUBSCRIPTION_URL=https://your-subscription-url/sub
     ports:
@@ -96,8 +96,8 @@ Full docker-compose.yml:
 
 ```yaml
 services:
-  xray-checker:
-    image: kutovoys/xray-checker
+  raypulse:
+    image: peakoravpn/raypulse
     environment:
       - SUBSCRIPTION_URL=https://your-subscription-url/sub
       - SUBSCRIPTION_UPDATE=true
@@ -138,7 +138,7 @@ Custom network setup:
 
 ```yaml
 services:
-  xray-checker:
+  raypulse:
     networks:
       - monitoring
     ports:
@@ -155,7 +155,7 @@ Add health check to docker-compose.yml:
 
 ```yaml
 services:
-  xray-checker:
+  raypulse:
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:2112/health"]
       interval: 30s
@@ -176,7 +176,7 @@ docker run -d \
   -e PROXY_DOWNLOAD_TIMEOUT=60 \
   -e PROXY_DOWNLOAD_MIN_SIZE=51200 \
   -p 2112:2112 \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 This configuration will:
@@ -198,7 +198,7 @@ docker run -d \
   -e METRICS_PASSWORD=secret \
   -e WEB_PUBLIC=true \
   -p 2112:2112 \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 This configuration will:

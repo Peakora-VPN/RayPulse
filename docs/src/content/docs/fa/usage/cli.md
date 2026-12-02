@@ -1,11 +1,11 @@
 ---
 title: خط فرمان (CLI)
-description: استفاده از خط فرمان Xray Checker
+description: استفاده از خط فرمان RayPulse
 ---
 
 ### استفاده پایه از خط فرمان (CLI)
 
-رابط CLI کنترل کامل بر عملکرد Xray Checker را از طریق آرگومان‌های CLI فراهم می‌کند.
+رابط CLI کنترل کامل بر عملکرد RayPulse را از طریق آرگومان‌های CLI فراهم می‌کند.
 
 ### نصب
 
@@ -13,20 +13,20 @@ description: استفاده از خط فرمان Xray Checker
 
 ```bash
 # برای Linux amd64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # برای Linux arm64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # برای macOS (Intel)
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*darwin-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*darwin-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # برای macOS (Apple Silicon)
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*darwin-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*darwin-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 ```
 
 ### استفاده پایه
@@ -34,7 +34,7 @@ chmod +x xray-checker
 حداقل پیکربندی مورد نیاز:
 
 ```bash
-./xray-checker --subscription-url=https://your-subscription-url/sub
+./raypulse --subscription-url=https://your-subscription-url/sub
 ```
 
 ### چندین اشتراک
@@ -42,7 +42,7 @@ chmod +x xray-checker
 می‌توانید چندین آدرس اشتراک را با استفاده چندباره از فلگ `--subscription-url` مشخص کنید:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://provider1.com/sub \
   --subscription-url=https://provider2.com/sub \
   --subscription-url=file:///path/to/local/config.json
@@ -53,7 +53,7 @@ chmod +x xray-checker
 ### مثال پیکربندی کامل
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-subscription-url/sub \
   --subscription-update=true \
   --subscription-update-interval=300 \
@@ -95,19 +95,19 @@ chmod +x xray-checker
 بررسی نسخه:
 
 ```bash
-./xray-checker --version
+./raypulse --version
 ```
 
 اجرای یک چرخه بررسی:
 
 ```bash
-./xray-checker --subscription-url=https://your-sub-url --run-once
+./raypulse --subscription-url=https://your-sub-url --run-once
 ```
 
 فعال‌سازی احراز هویت متریک‌ها:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-sub-url \
   --metrics-protected=true \
   --metrics-username=user \
@@ -117,7 +117,7 @@ chmod +x xray-checker
 تغییر پورت‌ها:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-sub-url \
   --metrics-host=127.0.0.1 \
   --metrics-port=3000 \

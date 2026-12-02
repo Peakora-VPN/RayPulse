@@ -1,11 +1,11 @@
 ---
 title: CLI
-description: Использование CLI в Xray Checker
+description: Использование CLI в RayPulse
 ---
 
 ### Базовое использование командной строки
 
-CLI интерфейс предоставляет полный контроль над функциональностью Xray Checker через аргументы командной строки.
+CLI интерфейс предоставляет полный контроль над функциональностью RayPulse через аргументы командной строки.
 
 ### Установка
 
@@ -13,20 +13,20 @@ CLI интерфейс предоставляет полный контроль 
 
 ```bash
 # Для Linux amd64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # Для Linux arm64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # Для macOS (Intel)
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*darwin-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*darwin-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # Для macOS (Apple Silicon)
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*darwin-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*darwin-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 ```
 
 ### Базовое использование
@@ -34,7 +34,7 @@ chmod +x xray-checker
 Минимально необходимая конфигурация:
 
 ```bash
-./xray-checker --subscription-url=https://your-subscription-url/sub
+./raypulse --subscription-url=https://your-subscription-url/sub
 ```
 
 ### Несколько подписок
@@ -42,7 +42,7 @@ chmod +x xray-checker
 Вы можете указать несколько URL подписок, используя флаг `--subscription-url` несколько раз:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://provider1.com/sub \
   --subscription-url=https://provider2.com/sub \
   --subscription-url=file:///path/to/local/config.json
@@ -53,7 +53,7 @@ chmod +x xray-checker
 ### Пример полной конфигурации
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-subscription-url/sub \
   --subscription-update=true \
   --subscription-update-interval=300 \
@@ -95,19 +95,19 @@ chmod +x xray-checker
 Проверка версии:
 
 ```bash
-./xray-checker --version
+./raypulse --version
 ```
 
 Запуск одного цикла проверки:
 
 ```bash
-./xray-checker --subscription-url=https://your-sub-url --run-once
+./raypulse --subscription-url=https://your-sub-url --run-once
 ```
 
 Включение аутентификации метрик:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-sub-url \
   --metrics-protected=true \
   --metrics-username=user \
@@ -117,7 +117,7 @@ chmod +x xray-checker
 Изменение портов:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-sub-url \
   --metrics-host=127.0.0.1 \
   --metrics-port=3000 \

@@ -7,7 +7,7 @@
     <meta name="robots" content="noindex, nofollow" />
     <title>
       {{ if and .IsPublic .SubscriptionName }}{{ .SubscriptionName }}{{ else
-      }}Xray Checker{{ end }}
+      }}RayPulse{{ end }}
     </title>
     <link rel="stylesheet" href="./static/tailwind.css" />
     <link
@@ -23,7 +23,7 @@
       sizes="180x180"
       href="./static/apple-touch-icon.png"
     />
-    <meta name="apple-mobile-web-app-title" content="Xray Checker" />
+    <meta name="apple-mobile-web-app-title" content="RayPulse" />
     <link rel="manifest" href="./static/site.webmanifest" />
     <script defer src="./static/alpine.min.js"></script>
     <script type="module">
@@ -598,7 +598,7 @@
           <div>
             <h1 class="text-base font-semibold text-primary">
               {{ if and .IsPublic .SubscriptionName }}{{ .SubscriptionName }}{{
-              else }}Xray Checker{{ end }}
+              else }}RayPulse{{ end }}
             </h1>
             {{ if .ShowServerDetails }}
             <p class="text-xs text-muted">
@@ -784,7 +784,7 @@
             API
           </a>
           <a
-            href="https://xray-checker.kutovoy.dev"
+            href="https://github.com/Peakora-VPN/RayPulse/tree/main/docs#readme"
             target="_blank"
             class="btn px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5"
           >
@@ -1084,35 +1084,28 @@
         <div>
           Powered by
           <a
-            href="https://github.com/kutovoys/xray-checker"
+            href="https://github.com/Peakora-VPN/RayPulse"
             target="_blank"
             class="hover:text-secondary"
-            >Xray Checker</a
+            >RayPulse</a
           >
         </div>
         {{ else }}
         <div>
           <a
-            href="https://github.com/kutovoys/xray-checker"
+            href="https://github.com/Peakora-VPN/RayPulse"
             target="_blank"
             class="hover:text-secondary"
             >GitHub</a
           >
-          <span class="mx-2">·</span>
-          <a
-            href="https://t.me/+Ux5gQhAY8KA2OTdi"
-            target="_blank"
-            class="hover:text-secondary"
-            >Telegram Chat</a
-          >
         </div>
         <div class="mt-2">
-          Made with ❤️ by
+          Fork of
           <a
-            href="https://github.com/kutovoys"
+            href="https://github.com/kutovoys/xray-checker"
             target="_blank"
             class="hover:text-secondary"
-            >kutovoys</a
+            >Xray Checker</a
           >
         </div>
         {{ end }}

@@ -4,6 +4,9 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"fmt"
+	"github.com/Peakora-VPN/RayPulse/config"
+	"github.com/Peakora-VPN/RayPulse/logger"
+	"github.com/Peakora-VPN/RayPulse/models"
 	"io"
 	"net"
 	"net/http"
@@ -13,11 +16,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
-	"xray-checker/config"
-	"xray-checker/logger"
-	"xray-checker/models"
 
-	libXray "github.com/xtls/libxray"
+	"github.com/xtls/libxray/share"
 )
 
 const (
@@ -39,11 +39,6 @@ type fetchResult struct {
 
 func NewParser() *Parser {
 	return &Parser{}
-}
-
-type libXrayResponse struct {
-	Success bool            `json:"success"`
-	Data    json.RawMessage `json:"data"`
 }
 
 type libXrayOutbound struct {
@@ -101,6 +96,7 @@ type libXrayTlsSettings struct {
 type libXrayRealitySettings struct {
 	ServerName  string `json:"serverName"`
 	Fingerprint string `json:"fingerprint"`
+	Password    string `json:"password"`
 	PublicKey   string `json:"publicKey"`
 	ShortId     string `json:"shortId"`
 }
@@ -297,8 +293,7 @@ func (p *Parser) Parse(subscriptionData string) (*ParseResult, error) {
 
 	cleanedData := p.cleanEmptyLines(rawData)
 
-	// Pull out socks/http/https forward-proxy URIs first: libXray cannot parse
-	// them, so we handle them directly and pass the rest to the normal path.
+	// Keep RayPulse's handling of forward-proxy and WireGuard links.
 	directConfigs, remaining := p.extractDirectProxyLines(cleanedData)
 	if len(directConfigs) > 0 {
 		logger.Info("Parsed %d direct proxy line(s) (socks/http/wireguard)", len(directConfigs))
@@ -306,14 +301,7 @@ func (p *Parser) Parse(subscriptionData string) (*ParseResult, error) {
 
 	var proxyConfigs []*models.ProxyConfig
 	if len(strings.TrimSpace(string(remaining))) > 0 {
-		// Try batch parsing first
 		proxyConfigs = p.parseViaLibXray(remaining, originalData)
-
-		// If batch parsing failed, fall back to line-by-line parsing
-		if len(proxyConfigs) == 0 {
-			logger.Warn("Batch parsing failed or returned no configs, trying line-by-line parsing")
-			proxyConfigs = p.parseLineByLine(remaining, originalData)
-		}
 	}
 
 	proxyConfigs = append(proxyConfigs, directConfigs...)
@@ -610,79 +598,13 @@ func parseProxyURI(line string) *models.ProxyConfig {
 // parseViaLibXray attempts to parse all configs at once via libXray.
 // Returns parsed configs or nil if parsing fails.
 func (p *Parser) parseViaLibXray(cleanedData []byte, originalData map[string]*originalLinkData) []*models.ProxyConfig {
-	base64Data := base64.StdEncoding.EncodeToString(cleanedData)
-
-	resultBase64 := libXray.ConvertShareLinksToXrayJson(base64Data)
-
-	resultBytes, err := base64.StdEncoding.DecodeString(resultBase64)
+	data, err := share.ConvertShareLinksToXrayJson(string(cleanedData), "")
 	if err != nil {
-		logger.Debug("Failed to decode libXray response: %v", err)
+		logger.Warn("Could not parse subscription share links: %v", err)
 		return nil
 	}
 
-	var response libXrayResponse
-	if err := json.Unmarshal(resultBytes, &response); err != nil {
-		logger.Debug("Failed to parse libXray response: %v", err)
-		return nil
-	}
-
-	if !response.Success {
-		logger.Debug("libXray batch parsing returned success=false")
-		return nil
-	}
-
-	return p.extractOutbounds(response.Data, originalData)
-}
-
-// parseLineByLine parses each config line individually, skipping broken ones.
-func (p *Parser) parseLineByLine(cleanedData []byte, originalData map[string]*originalLinkData) []*models.ProxyConfig {
-	lines := strings.Split(string(cleanedData), "\n")
-	var allConfigs []*models.ProxyConfig
-	skippedCount := 0
-
-	for _, line := range lines {
-		line = strings.TrimSpace(line)
-		if line == "" {
-			continue
-		}
-
-		lineBase64 := base64.StdEncoding.EncodeToString([]byte(line))
-		resultBase64 := libXray.ConvertShareLinksToXrayJson(lineBase64)
-
-		resultBytes, err := base64.StdEncoding.DecodeString(resultBase64)
-		if err != nil {
-			logger.Warn("Skipping invalid config line (decode error): %.50s...", line)
-			skippedCount++
-			continue
-		}
-
-		var response libXrayResponse
-		if err := json.Unmarshal(resultBytes, &response); err != nil {
-			logger.Warn("Skipping invalid config line (parse error): %.50s...", line)
-			skippedCount++
-			continue
-		}
-
-		if !response.Success {
-			logger.Warn("Skipping invalid config line (libXray error): %.50s...", line)
-			skippedCount++
-			continue
-		}
-
-		configs := p.extractOutbounds(response.Data, originalData)
-		allConfigs = append(allConfigs, configs...)
-	}
-
-	if skippedCount > 0 {
-		logger.Warn("Skipped %d invalid config line(s) during parsing", skippedCount)
-	}
-
-	// Re-index configs
-	for i, cfg := range allConfigs {
-		cfg.Index = i
-	}
-
-	return allConfigs
+	return p.extractOutbounds(data, originalData)
 }
 
 // extractOutbounds extracts proxy configs from libXray response data.
@@ -875,10 +797,10 @@ func (p *Parser) fetchURLContent(source string) (*fetchResult, error) {
 		req.Header.Set("User-Agent", subscriptionJSONUserAgent)
 		req.Header.Set("X-Hwid", subscriptionHWID)
 	default:
-		req.Header.Set("User-Agent", "Xray-Checker")
-		req.Header.Set("X-Device-OS", "CheckerOS")
+		req.Header.Set("User-Agent", "RayPulse")
+		req.Header.Set("X-Device-OS", "RayPulse")
 		req.Header.Set("X-Ver-OS", config.Version)
-		req.Header.Set("X-Device-Model", "Xray-Checker Pro Max")
+		req.Header.Set("X-Device-Model", "RayPulse")
 		req.Header.Set("X-Hwid", subscriptionHWID)
 	}
 
@@ -1291,7 +1213,10 @@ func (p *Parser) convertOutbound(raw json.RawMessage, index int, originalData ma
 		if ss.RealitySettings != nil {
 			pc.SNI = ss.RealitySettings.ServerName
 			pc.Fingerprint = ss.RealitySettings.Fingerprint
-			pc.PublicKey = ss.RealitySettings.PublicKey
+			pc.PublicKey = ss.RealitySettings.Password
+			if pc.PublicKey == "" {
+				pc.PublicKey = ss.RealitySettings.PublicKey
+			}
 			pc.ShortID = ss.RealitySettings.ShortId
 		}
 

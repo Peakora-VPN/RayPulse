@@ -1,9 +1,9 @@
 ---
 title: Quick Start
-description: Quick Start of Xray Checker
+description: Quick Start of RayPulse
 ---
 
-Get Xray Checker up and running in minutes with these simple steps.
+Get RayPulse up and running in minutes with these simple steps.
 
 ## Prerequisites
 
@@ -18,7 +18,7 @@ Get Xray Checker up and running in minutes with these simple steps.
 1. Pull the image:
 
 ```bash
-docker pull kutovoys/xray-checker
+docker pull peakoravpn/raypulse
 ```
 
 2. Run with basic configuration:
@@ -27,7 +27,7 @@ docker pull kutovoys/xray-checker
 docker run -d \
   -e SUBSCRIPTION_URL=https://your-subscription-url/sub \
   -p 2112:2112 \
-  kutovoys/xray-checker
+  peakoravpn/raypulse
 ```
 
 3. Check the status:
@@ -42,18 +42,18 @@ curl http://localhost:2112/health
 
 ```bash
 # Linux amd64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # Linux arm64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 ```
 
 2. Run with basic configuration:
 
 ```bash
-./xray-checker --subscription-url=https://your-subscription-url/sub
+./raypulse --subscription-url=https://your-subscription-url/sub
 ```
 
 ## Verify Installation
@@ -78,7 +78,7 @@ chmod +x xray-checker
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     static_configs:
       - targets: ["localhost:2112"]
 ```
@@ -99,19 +99,19 @@ scrape_configs:
 Check version:
 
 ```bash
-./xray-checker --version
+./raypulse --version
 ```
 
 Run single check:
 
 ```bash
-./xray-checker --subscription-url=https://your-sub-url --run-once
+./raypulse --subscription-url=https://your-sub-url --run-once
 ```
 
 Enable authentication:
 
 ```bash
-./xray-checker --subscription-url=https://your-sub-url \
+./raypulse --subscription-url=https://your-sub-url \
   --metrics-protected=true \
   --metrics-username=user \
   --metrics-password=pass
@@ -128,7 +128,7 @@ curl http://localhost:2112/health
 2. View logs:
 
 ```bash
-docker logs xray-checker
+docker logs raypulse
 ```
 
 3. Verify metrics:

@@ -3,7 +3,7 @@ title: Кастомизация веб-интерфейса
 description: Настройка веб-интерфейса с собственными шаблонами, стилями и ассетами
 ---
 
-Xray Checker позволяет полностью кастомизировать веб-интерфейс. Вы можете заменить стандартный шаблон, добавить свои стили, изменить логотип, favicon и добавить любые другие статические файлы.
+RayPulse позволяет полностью кастомизировать веб-интерфейс. Вы можете заменить стандартный шаблон, добавить свои стили, изменить логотип, favicon и добавить любые другие статические файлы.
 
 ## Включение кастомных ассетов
 
@@ -14,7 +14,7 @@ Xray Checker позволяет полностью кастомизироват�
 WEB_CUSTOM_ASSETS_PATH=/path/to/custom
 
 # Флаг CLI
-xray-checker --web-custom-assets-path=/path/to/custom
+raypulse --web-custom-assets-path=/path/to/custom
 ```
 
 Если путь указан и директория существует, кастомные ассеты будут загружены при запуске.
@@ -126,7 +126,7 @@ custom/
 
 | Переменная | Тип | Описание |
 |------------|-----|----------|
-| `.Version` | string | Версия Xray Checker |
+| `.Version` | string | Версия RayPulse |
 | `.Host` | string | Хост сервера |
 | `.Port` | string | Порт сервера |
 | `.CheckInterval` | int | Интервал проверки прокси в секундах |
@@ -216,8 +216,8 @@ custom/
 
 ```yaml
 services:
-  xray-checker:
-    image: kutovoys/xray-checker:latest
+  raypulse:
+    image: peakoravpn/raypulse:latest
     volumes:
       - ./custom:/app/custom:ro
     environment:

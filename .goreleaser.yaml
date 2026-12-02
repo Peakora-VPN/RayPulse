@@ -1,17 +1,14 @@
 version: 2
-
-before:
-  hooks:
-    - go mod tidy
+project_name: raypulse
 
 snapshot:
-  version_template: "{{ .Tag }}"
+  version_template: "{{ .Version }}-snapshot"
 checksum:
   name_template: "checksums.txt"
 
 builds:
   - id: build
-    binary: xray-checker
+    binary: raypulse
     env:
       - CGO_ENABLED=0
     goos:
@@ -24,23 +21,21 @@ builds:
     ldflags:
       - -s -w
       - -X main.version={{ .Tag }}
-      - -X main.commit={{.Commit}}
 
 archives:
-  - id: xray-checker
-    format: tar.gz
+  - id: raypulse
+    formats: [tar.gz]
     name_template: "{{ .ProjectName }}-v{{ .Version }}-{{ .Os }}-{{ .Arch }}"
     format_overrides:
       - goos: windows
-        format: zip
+        formats: [zip]
     files:
       - README.md
+      - LICENSE
 
 release:
-  github:
-    owner: "{{ .Env.GITHUB_REPOSITORY_OWNER }}"
-    name: "{{ .Env.GITHUB_REPOSITORY_NAME }}"
   name_template: "v{{ .Version }}"
+  prerelease: auto
 
 changelog:
   sort: asc

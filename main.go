@@ -1,19 +1,19 @@
 package main
 
 import (
+	"github.com/Peakora-VPN/RayPulse/checker"
+	"github.com/Peakora-VPN/RayPulse/config"
+	"github.com/Peakora-VPN/RayPulse/logger"
+	"github.com/Peakora-VPN/RayPulse/metrics"
+	"github.com/Peakora-VPN/RayPulse/models"
+	"github.com/Peakora-VPN/RayPulse/subscription"
+	"github.com/Peakora-VPN/RayPulse/web"
+	"github.com/Peakora-VPN/RayPulse/xray"
 	"net/http"
 	"strings"
 	"time"
-	"xray-checker/checker"
-	"xray-checker/config"
-	"xray-checker/logger"
-	"xray-checker/metrics"
-	"xray-checker/models"
-	"xray-checker/subscription"
-	"xray-checker/web"
-	"xray-checker/xray"
 
-	"github.com/go-co-op/gocron"
+	"github.com/go-co-op/gocron/v2"
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/promhttp"
 )
@@ -29,7 +29,7 @@ func main() {
 	logLevel := logger.ParseLevel(config.CLIConfig.LogLevel)
 	logger.SetLevel(logLevel)
 
-	logger.Startup("Xray Checker %s", version)
+	logger.Startup("RayPulse %s", version)
 	if logLevel == logger.LevelNone {
 		logger.Startup("Log level: none (silent mode)")
 	}
@@ -140,52 +140,62 @@ func main() {
 		return
 	}
 
-	checkScheduler := gocron.NewScheduler(time.UTC)
-	// SingletonMode: if a check cycle overruns the interval, the next tick is skipped
-	// instead of starting a second concurrent cycle. Without a concurrency limit a
-	// cycle is bounded by PROXY_TIMEOUT so this rarely triggers, but with
-	// PROXY_CHECK_CONCURRENCY a slow cycle degrades to "runs less often" rather than
-	// piling up overlapping runs.
-	checkScheduler.Every(config.CLIConfig.Proxy.CheckInterval).Seconds().SingletonMode().Do(func() {
-		runCheckIteration()
-	})
-	checkScheduler.StartAsync()
+	scheduler, err := gocron.NewScheduler(gocron.WithLocation(time.UTC))
+	if err != nil {
+		logger.Fatal("Error creating scheduler: %v", err)
+	}
+	// Skip a scheduled check while another scheduled check is still running.
+	_, err = scheduler.NewJob(
+		gocron.DurationJob(time.Duration(config.CLIConfig.Proxy.CheckInterval)*time.Second),
+		gocron.NewTask(runCheckIteration),
+		gocron.WithStartAt(gocron.WithStartImmediately()),
+		gocron.WithSingletonMode(gocron.LimitModeReschedule),
+	)
+	if err != nil {
+		logger.Fatal("Error scheduling proxy checks: %v", err)
+	}
 
 	if config.CLIConfig.Subscription.Update {
-		updateScheduler := gocron.NewScheduler(time.UTC)
-		updateScheduler.Every(config.CLIConfig.Subscription.UpdateInterval).Seconds().WaitForSchedule().Do(func() {
-			logger.Info("Checking subscriptions for updates...")
-			newConfigs, err := subscription.ReadFromMultipleSources(config.CLIConfig.Subscription.URLs)
-			if err != nil {
-				logger.Error("Error fetching subscriptions: %v", err)
-				return
-			}
-
-			if config.CLIConfig.Proxy.ResolveDomains {
-				resolved, err := subscription.ResolveDomainsForConfigs(newConfigs)
+		_, err := scheduler.NewJob(
+			gocron.DurationJob(time.Duration(config.CLIConfig.Subscription.UpdateInterval)*time.Second),
+			gocron.NewTask(func() {
+				logger.Info("Checking subscriptions for updates...")
+				newConfigs, err := subscription.ReadFromMultipleSources(config.CLIConfig.Subscription.URLs)
 				if err != nil {
-					logger.Error("Error resolving domains: %v", err)
-				} else {
-					newConfigs = resolved
+					logger.Error("Error fetching subscriptions: %v", err)
+					return
 				}
-			}
 
-			if !xray.IsConfigsEqual(*proxyConfigs, newConfigs) {
-				if err := updateConfiguration(newConfigs, proxyConfigs, xrayRunner, proxyChecker); err != nil {
-					logger.Error("Error updating configuration: %v", err)
-				} else {
-					// Immediately re-check the new proxy set so /metrics is repopulated
-					// right away instead of staying empty until the next scheduled check
-					// (up to PROXY_CHECK_INTERVAL), then drop series for removed proxies.
-					runCheckIteration()
-					proxyChecker.PruneStaleResults()
+				if config.CLIConfig.Proxy.ResolveDomains {
+					resolved, err := subscription.ResolveDomainsForConfigs(newConfigs)
+					if err != nil {
+						logger.Error("Error resolving domains: %v", err)
+					} else {
+						newConfigs = resolved
+					}
 				}
-			} else {
-				logger.Info("Subscriptions checked, no changes")
-			}
-		})
-		updateScheduler.StartAsync()
+
+				if !xray.IsConfigsEqual(*proxyConfigs, newConfigs) {
+					if err := updateConfiguration(newConfigs, proxyConfigs, xrayRunner, proxyChecker); err != nil {
+						logger.Error("Error updating configuration: %v", err)
+					} else {
+						// Immediately re-check the new proxy set so /metrics is repopulated
+						// right away instead of staying empty until the next scheduled check
+						// (up to PROXY_CHECK_INTERVAL), then drop series for removed proxies.
+						runCheckIteration()
+						proxyChecker.PruneStaleResults()
+					}
+				} else {
+					logger.Info("Subscriptions checked, no changes")
+				}
+			}),
+			gocron.WithSingletonMode(gocron.LimitModeReschedule),
+		)
+		if err != nil {
+			logger.Fatal("Error scheduling subscription updates: %v", err)
+		}
 	}
+	scheduler.Start()
 
 	mux, err := web.NewPrefixServeMux(config.CLIConfig.Metrics.BasePath)
 	if err != nil {

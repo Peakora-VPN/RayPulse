@@ -1,142 +1,45 @@
 ---
 title: GitHub Actions
-description: Run Xray Checker using GitHub Actions
+description: Build, publish, and run RayPulse with GitHub Actions
 ---
 
-# GitHub Actions Integration
+## Enable Actions in the fork
 
-You can run Xray Checker using GitHub Actions. This approach is useful when you need to run checks from different locations or don't have your own server.
+Open the **Actions** tab in the RayPulse fork and enable workflows. Check that the organization allows the actions listed in `.github/workflows/`. CI tests Go and builds the documentation on pull requests and pushes to `main`.
 
-## Quick Setup
+## Publish a release
 
-1. Fork the [xray-checker-in-actions](https://github.com/kutovoys/xray-checker-in-actions) repository
-2. Configure the following secrets in your forked repository:
-   - `SUBSCRIPTION_URL`: Your subscription URL
-   - `PUSH_URL`: Prometheus pushgateway URL for metrics collection
-   - `INSTANCE`: (Optional) Instance name for metrics identification
+1. Create a Docker Hub repository called `raypulse` in your account or organization.
+2. In GitHub **Settings → Secrets and variables → Actions**, create the variable `DOCKERHUB_NAMESPACE` with that account or organization name. Set the secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` to a login and token with permission to push the image.
+3. For optional Docker Hub README sync, set `DOCKERHUB_DESCRIPTION_TOKEN` using a read/write/delete token and a login with Admin access to the Docker Hub repository. Run **Update Docker Hub Description** from the Actions tab after the first image is published.
+4. Push a SemVer tag such as `v0.1.0` on a tested commit in the fork. **Release** uses the built-in `GITHUB_TOKEN` and its `contents: write` permission. **Build Docker images** publishes Linux amd64 and arm64 with the Git tag. Tags with a prerelease suffix have their own image tag. Stable tags also update `:latest`.
 
-The Action will:
+Releases on GitHub work before Docker Hub has been configured. The Docker jobs are skipped until `DOCKERHUB_NAMESPACE` is set. Provide a pinned image tag in production to make rollbacks predictable.
 
-- Run every 5 minutes
-- Use the latest version of Xray Checker
-- Push metrics to your Prometheus pushgateway
-- Run with `--run-once` flag to ensure clean execution
+## Run periodic checks
 
-This method requires a properly configured Prometheus pushgateway as it can't expose metrics directly. The metrics will be pushed to your specified `PUSH_URL` with the instance label from your configuration.
-
-## Advanced Configurations
-
-If you need more control over your GitHub Actions setup, here are some advanced configurations you can use.
-
-### Multiple Region Setup
-
-Run checks from different regions simultaneously:
+To check a private subscription from a trusted repository, store `SUBSCRIPTION_URL` and `METRICS_PUSH_URL` as Actions secrets. Replace `peakoravpn` and `vX.Y.Z` with your published namespace and tag. Use a Pushgateway reachable from the runner. `RUN_ONCE` pushes the completed check cycle and exits.
 
 ```yaml
-name: Xray Checker
+name: RayPulse checks
 on:
   schedule:
-    - cron: "*/5 * * * *"
+    - cron: "*/15 * * * *"
   workflow_dispatch:
 
-jobs:
-  check:
-    strategy:
-      matrix:
-        include:
-          - location: us
-            runs-on: us-east-1
-          - location: eu
-            runs-on: eu-west-1
-          - location: asia
-            runs-on: ap-east-1
+permissions:
+  contents: read
 
-    runs-on: ${{ matrix.runs-on }}
-
-    steps:
-      - name: Run Xray Checker
-        uses: docker://kutovoys/xray-checker
-        env:
-          SUBSCRIPTION_URL: ${{ secrets.SUBSCRIPTION_URL }}
-          METRICS_PUSH_URL: ${{ secrets.PUSH_URL }}
-          METRICS_INSTANCE: ${{ matrix.location }}
-          RUN_ONCE: true
-```
-
-### Error Notifications
-
-Add Slack or Email notifications for failed checks:
-
-```yaml
-steps:
-  - name: Run Xray Checker
-    id: checker
-    uses: docker://kutovoys/xray-checker
-    env:
-      SUBSCRIPTION_URL: ${{ secrets.SUBSCRIPTION_URL }}
-      METRICS_PUSH_URL: ${{ secrets.PUSH_URL }}
-    continue-on-error: true
-
-  - name: Notify on Failure
-    if: steps.checker.outcome == 'failure'
-    uses: actions/github-script@v6
-    with:
-      script: |
-        github.rest.issues.create({
-          owner: context.repo.owner,
-          repo: context.repo.repo,
-          title: 'Xray Checker Failed',
-          body: 'Check failed in workflow run: ' + context.runId
-        })
-```
-
-### Custom Check Intervals
-
-Different schedule patterns based on your needs:
-
-```yaml
-on:
-  schedule:
-    - cron: "*/5 * * * *" # Every 5 minutes (default)
-    - cron: "0 * * * *" # Every hour
-    - cron: "0 */2 * * *" # Every 2 hours
-```
-
-### Resource Optimization
-
-Optimize GitHub Actions usage with concurrency controls:
-
-```yaml
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 5
-
-    concurrency:
-      group: ${{ github.workflow }}-${{ github.ref }}
-      cancel-in-progress: true
-
+    env:
+      SUBSCRIPTION_URL: ${{ secrets.SUBSCRIPTION_URL }}
+      METRICS_PUSH_URL: ${{ secrets.METRICS_PUSH_URL }}
+      METRICS_INSTANCE: github-actions
+      RUN_ONCE: "true"
     steps:
-      - name: Run Xray Checker
-        uses: docker://kutovoys/xray-checker
-        env:
-          SUBSCRIPTION_URL: ${{ secrets.SUBSCRIPTION_URL }}
-          METRICS_PUSH_URL: ${{ secrets.PUSH_URL }}
-          RUN_ONCE: true
+      - run: |
+          docker run --rm -e SUBSCRIPTION_URL -e METRICS_PUSH_URL \
+            -e METRICS_INSTANCE -e RUN_ONCE peakoravpn/raypulse:vX.Y.Z
 ```
-
-## Monitoring Setup
-
-### Required Prometheus Configuration
-
-To collect metrics from the pushgateway, add this to your Prometheus configuration:
-
-```yaml
-scrape_configs:
-  - job_name: "pushgateway"
-    honor_labels: true
-    static_configs:
-      - targets: ["pushgateway:9091"]
-```
-
-The metrics will appear with the instance label you specified in your GitHub Actions configuration, allowing you to track checks from different locations.

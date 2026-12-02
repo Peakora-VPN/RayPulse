@@ -9,7 +9,7 @@ description: گزینه‌ها و مثال‌های یکپارچه‌سازی Pr
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     static_configs:
       - targets: ["localhost:2112"]
@@ -20,7 +20,7 @@ scrape_configs:
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     basic_auth:
       username: "metricsUser"
@@ -41,7 +41,7 @@ scrape_configs:
       - targets: ["pushgateway:9091"]
 ```
 
-پیکربندی Xray Checker:
+پیکربندی RayPulse:
 
 ```bash
 METRICS_PUSH_URL="http://user:password@pushgateway:9091"

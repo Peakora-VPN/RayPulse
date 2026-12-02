@@ -20,7 +20,7 @@ error parsing subscription: error getting subscription: unexpected status code: 
 
 - URL نادرست است
 - URL دیگر معتبر نیست
-- سرور user agent Xray Checker را مسدود می‌کند
+- سرور user agent RayPulse را مسدود می‌کند
 
 **راه‌حل‌ها:**
 
@@ -51,7 +51,7 @@ error decoding Base64: illegal base64 data...
 
 #### اجرا روی سرور پروکسی
 
-وقتی Xray Checker را روی همان سروری که پروکسی‌های شما میزبانی می‌شوند اجرا می‌کنید، **باید** از روش بررسی `status` به جای روش پیش‌فرض `ip` استفاده کنید.
+وقتی RayPulse را روی همان سروری که پروکسی‌های شما میزبانی می‌شوند اجرا می‌کنید، **باید** از روش بررسی `status` به جای روش پیش‌فرض `ip` استفاده کنید.
 
 **چرا:**
 
@@ -226,7 +226,7 @@ error starting Xray: port already in use
 
 دو تنظیم سطح لاگ وجود دارد:
 
-**سطح لاگ برنامه** - لاگ خود Xray Checker را کنترل می‌کند:
+**سطح لاگ برنامه** - لاگ خود RayPulse را کنترل می‌کند:
 
 ```bash
 LOG_LEVEL=debug
@@ -267,10 +267,10 @@ XRAY_LOG_LEVEL=warning
 
 ```bash
 # بررسی اجرای فرآیند
-ps aux | grep xray-checker
+ps aux | grep raypulse
 
 # بررسی پورت‌های باز
-netstat -tulpn | grep xray-checker
+netstat -tulpn | grep raypulse
 ```
 
 ### تأیید اتصال شبکه
@@ -287,13 +287,13 @@ curl --socks5 localhost:10000 -v https://api.ipify.org?format=text
 
 ```bash
 # بررسی لاگ‌های کانتینر
-docker logs xray-checker
+docker logs raypulse
 
 # دسترسی به shell کانتینر
-docker exec -it xray-checker sh
+docker exec -it raypulse sh
 
 # بررسی شبکه کانتینر
-docker inspect xray-checker
+docker inspect raypulse
 ```
 
 ## دریافت کمک
@@ -311,4 +311,4 @@ docker inspect xray-checker
 3. جزئیات محیط را ذکر کنید:
    - نسخه سیستم عامل
    - نسخه Docker (اگر استفاده می‌کنید)
-   - نسخه Xray Checker
+   - نسخه RayPulse

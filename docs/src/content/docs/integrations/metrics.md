@@ -3,7 +3,7 @@ title: Metrics
 description: Metrics options and examples
 ---
 
-Xray Checker provides two Prometheus metrics for monitoring proxy status and performance. For detailed setup instructions, see [Prometheus integration](/integrations/prometheus).
+RayPulse provides two Prometheus metrics for monitoring proxy status and performance. For detailed setup instructions, see [Prometheus integration](/integrations/prometheus).
 
 For metric visualization, we recommend using [Grafana](/integrations/grafana).
 

@@ -1,6 +1,6 @@
 {
-  "name": "Xray Checker",
-  "short_name": "XC",
+  "name": "RayPulse",
+  "short_name": "RayPulse",
   "icons": [
     {
       "src": "./static/web-app-manifest-192x192.png",

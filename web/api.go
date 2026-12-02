@@ -7,10 +7,10 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"xray-checker/checker"
-	"xray-checker/config"
-	"xray-checker/models"
-	"xray-checker/xray"
+	"github.com/Peakora-VPN/RayPulse/checker"
+	"github.com/Peakora-VPN/RayPulse/config"
+	"github.com/Peakora-VPN/RayPulse/models"
+	"github.com/Peakora-VPN/RayPulse/xray"
 )
 
 //go:embed openapi.yaml
@@ -434,7 +434,7 @@ const swaggerUIHTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Xray Checker API</title>
+  <title>RayPulse API</title>
   <style>
     body { margin: 0; padding: 0; }
     .swagger-ui .topbar { display: none; }

@@ -1,11 +1,11 @@
 ---
 title: CLI
-description: CLI usage of Xray Checker
+description: CLI usage of RayPulse
 ---
 
 ### Basic Command Line Usage
 
-The CLI interface provides complete control over Xray Checker's functionality through command-line arguments.
+The CLI interface provides complete control over RayPulse's functionality through command-line arguments.
 
 ### Installation
 
@@ -13,20 +13,20 @@ Download the latest binary from releases:
 
 ```bash
 # For Linux amd64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # For Linux arm64
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*linux-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # For macOS (Intel)
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*darwin-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*darwin-amd64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 
 # For macOS (Apple Silicon)
-curl -sL -o - $(curl -s https://api.github.com/repos/kutovoys/xray-checker/releases/latest | grep "browser_download_url.*darwin-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
-chmod +x xray-checker
+curl -sL -o - $(curl -s https://api.github.com/repos/Peakora-VPN/RayPulse/releases/latest | grep "browser_download_url.*darwin-arm64.tar.gz" | cut -d'"' -f4) | tar -xz
+chmod +x raypulse
 ```
 
 ### Basic Usage
@@ -34,7 +34,7 @@ chmod +x xray-checker
 Minimum required configuration:
 
 ```bash
-./xray-checker --subscription-url=https://your-subscription-url/sub
+./raypulse --subscription-url=https://your-subscription-url/sub
 ```
 
 ### Multiple Subscriptions
@@ -42,7 +42,7 @@ Minimum required configuration:
 You can specify multiple subscription URLs by using the `--subscription-url` flag multiple times:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://provider1.com/sub \
   --subscription-url=https://provider2.com/sub \
   --subscription-url=file:///path/to/local/config.json
@@ -53,7 +53,7 @@ All proxies from all subscriptions will be combined and monitored together.
 ### Full Configuration Example
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-subscription-url/sub \
   --subscription-update=true \
   --subscription-update-interval=300 \
@@ -95,19 +95,19 @@ All proxies from all subscriptions will be combined and monitored together.
 Check version:
 
 ```bash
-./xray-checker --version
+./raypulse --version
 ```
 
 Run single check cycle:
 
 ```bash
-./xray-checker --subscription-url=https://your-sub-url --run-once
+./raypulse --subscription-url=https://your-sub-url --run-once
 ```
 
 Enable metrics authentication:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-sub-url \
   --metrics-protected=true \
   --metrics-username=user \
@@ -117,7 +117,7 @@ Enable metrics authentication:
 Change ports:
 
 ```bash
-./xray-checker \
+./raypulse \
   --subscription-url=https://your-sub-url \
   --metrics-host=127.0.0.1 \
   --metrics-port=3000 \

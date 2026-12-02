@@ -1,6 +1,6 @@
 ---
 title: Environment Variables
-description: Environment variables for Xray Checker
+description: Environment variables for RayPulse
 ---
 
 ## Subscription
@@ -32,7 +32,7 @@ All proxies from all sources will be combined and monitored together.
 - Required: No
 - Default: `true`
 
-Enables automatic updates of proxy configuration from subscription source. When enabled, Xray Checker will periodically check for changes and update configurations accordingly.
+Enables automatic updates of proxy configuration from subscription source. When enabled, RayPulse will periodically check for changes and update configurations accordingly.
 
 ### SUBSCRIPTION_UPDATE_INTERVAL
 
@@ -56,7 +56,7 @@ Requests the subscription as a full Xray JSON config instead of the default Base
 - Required: No
 - Default: None
 
-Overrides the `User-Agent` header sent when fetching a subscription. Useful for panels that return different content per client. When unset, Xray Checker uses `Xray-Checker`, or an app-like agent when `SUBSCRIPTION_JSON_FORMAT` is enabled.
+Overrides the `User-Agent` header sent when fetching a subscription. Useful for panels that return different content per client. When unset, RayPulse uses `RayPulse`, or an app-like agent when `SUBSCRIPTION_JSON_FORMAT` is enabled.
 
 ### SUBSCRIPTION_HEADERS
 
@@ -161,7 +161,7 @@ Default: `false`
 When enabled, domain-based proxy configurations are expanded into multiple entries — one for each resolved IP address.
 For example, a proxy with server: mydomain.com will be duplicated for every IP returned by DNS lookup.
 
-This allows Xray Checker to monitor each resolved endpoint individually.
+This allows RayPulse to monitor each resolved endpoint individually.
 
 **Important notes:**
 
@@ -298,7 +298,7 @@ Password for basic authentication when `METRICS_PROTECTED=true`.
 - Required: No
 - Default: None
 
-Instance label added to all metrics. Useful for distinguishing multiple Xray Checker instances.
+Instance label added to all metrics. Useful for distinguishing multiple RayPulse instances.
 
 ### METRICS_PUSH_URL
 
@@ -325,7 +325,7 @@ URL path for host metrics and monitoring. Format: `/vpn/metrics`. Monitoring pag
 - Default: `info`
 - Values: `debug`, `info`, `warn`, `error`, `none`
 
-Controls Xray Checker application logging verbosity. Note: This is separate from `XRAY_LOG_LEVEL` which controls the Xray Core logging.
+Controls RayPulse application logging verbosity. Note: This is separate from `XRAY_LOG_LEVEL` which controls the Xray Core logging.
 
 ### RUN_ONCE
 

@@ -1,6 +1,6 @@
 ---
 title: Alternative monitoring
-description: Alternatives to Xray Checker
+description: Alternatives to RayPulse
 ---
 
 ### Node Exporter Integration
@@ -9,7 +9,7 @@ Combine with node-exporter metrics:
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     static_configs:
       - targets: ["localhost:2112"]
   - job_name: "node"
@@ -23,7 +23,7 @@ Use with run-once mode:
 
 ```bash
 curl -fsS --retry 3 https://hc-ping.com/your-uuid-here && \
-./xray-checker --subscription-url=... --run-once
+./raypulse --subscription-url=... --run-once
 ```
 
 ### Status Page Integration

@@ -6,20 +6,27 @@ on:
     paths:
       - README.md
       - .github/workflows/dockerhub-description.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
 jobs:
   PushContainerReadme:
+    if: vars.DOCKERHUB_NAMESPACE != ''
     runs-on: ubuntu-latest
     name: Push README to Docker Hub
     steps:
-      - name: git checkout
-        uses: actions/checkout@v2
-      - name: push README to Dockerhub
-        uses: christian-korneck/update-container-description-action@v1
+      - name: Checkout
+        uses: actions/checkout@v7.0.1
+      - name: Push README to Docker Hub
+        if: env.DESCRIPTION_TOKEN != ''
+        uses: peter-evans/dockerhub-description@v5.0.0
         env:
-          DOCKER_USER: ${{ secrets.DOCKERHUB_USERNAME }}
-          DOCKER_PASS: ${{ secrets.DOCKERHUB_TOKEN }}
+          DESCRIPTION_TOKEN: ${{ secrets.DOCKERHUB_DESCRIPTION_TOKEN }}
         with:
-          destination_container_repo: ${{ secrets.DOCKERHUB_USERNAME }}/xray-checker
-          provider: dockerhub
-          short_description: "Xray Checker: A Prometheus exporter for monitoring Xray proxies"
-          readme_file: "README.md"
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ env.DESCRIPTION_TOKEN }}
+          repository: ${{ vars.DOCKERHUB_NAMESPACE }}/raypulse
+          short-description: "RayPulse monitors Xray proxies and exports Prometheus metrics"
+          readme-filepath: README.md

@@ -1,11 +1,11 @@
 ---
 title: Справочник по API
-description: Справочник по API Xray Checker
+description: Справочник по API RayPulse
 ---
 
 ## Обзор
 
-Xray Checker предоставляет публичные и защищённые HTTP-эндпоинты. Защищённые эндпоинты требуют аутентификации при `METRICS_PROTECTED=true`.
+RayPulse предоставляет публичные и защищённые HTTP-эндпоинты. Защищённые эндпоинты требуют аутентификации при `METRICS_PROTECTED=true`.
 
 ## Публичные эндпоинты
 
@@ -277,7 +277,7 @@ http://username:password@localhost:2112/config/a1b2c3d4e5f67890
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     basic_auth:
       username: "username"

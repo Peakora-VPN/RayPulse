@@ -3,7 +3,7 @@ title: Subscription Format
 description: Subscription format options and examples
 ---
 
-Xray Checker supports five different formats for proxy configuration. Use the [environment variable](/configuration/envs#subscription_url) `SUBSCRIPTION_URL` for setup.
+RayPulse supports five different formats for proxy configuration. Use the [environment variable](/configuration/envs#subscription_url) `SUBSCRIPTION_URL` for setup.
 
 For information about how proxies are verified, see [check methods](/configuration/check-methods).
 
@@ -28,7 +28,7 @@ Headers sent:
 
 ```
 Accept: */*
-User-Agent: Xray-Checker
+User-Agent: RayPulse
 ```
 
 ### 2. Base64 String

@@ -3,7 +3,7 @@ title: سیستم نشان
 description: جاسازی نشانگرهای وضعیت پروکسی در هر جایی
 ---
 
-Xray Checker شامل یک سیستم نشان قدرتمند است که به شما امکان می‌دهد نشانگرهای وضعیت پروکسی در لحظه را در هر جایی جاسازی کنید — صفحات وضعیت، داشبوردها، مستندات یا فایل‌های README.
+RayPulse شامل یک سیستم نشان قدرتمند است که به شما امکان می‌دهد نشانگرهای وضعیت پروکسی در لحظه را در هر جایی جاسازی کنید — صفحات وضعیت، داشبوردها، مستندات یا فایل‌های README.
 
 ## ویژگی‌ها
 
@@ -18,7 +18,7 @@ Xray Checker شامل یک سیستم نشان قدرتمند است که به �
 ساده‌ترین URL نشان:
 
 ```
-https://your-xray-checker.com/?stableId=abc123def456
+https://your-raypulse.com/?stableId=abc123def456
 ```
 
 این یک نشان با وضعیت پروکسی، نام و تأخیر نمایش می‌دهد.
@@ -28,7 +28,7 @@ https://your-xray-checker.com/?stableId=abc123def456
 هر پروکسی یک `stableId` منحصر به فرد دارد که بین راه‌اندازی‌های مجدد حفظ می‌شود. آن را از API دریافت کنید:
 
 ```bash
-curl https://your-xray-checker.com/api/v1/public/proxies
+curl https://your-raypulse.com/api/v1/public/proxies
 ```
 
 پاسخ:

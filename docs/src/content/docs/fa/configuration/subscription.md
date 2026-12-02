@@ -3,7 +3,7 @@ title: فرمت اشتراک
 description: گزینه‌ها و مثال‌های فرمت اشتراک
 ---
 
-Xray Checker از پنج فرمت مختلف برای پیکربندی پروکسی پشتیبانی می‌کند. از [متغیر محیطی](/fa/configuration/envs#subscription_url) `SUBSCRIPTION_URL` برای تنظیم روش بررسی استفاده کنید.
+RayPulse از پنج فرمت مختلف برای پیکربندی پروکسی پشتیبانی می‌کند. از [متغیر محیطی](/fa/configuration/envs#subscription_url) `SUBSCRIPTION_URL` برای تنظیم روش بررسی استفاده کنید.
 
 برای اطلاعات درباره نحوه تأیید پروکسی‌ها، [روش‌های بررسی](/fa/configuration/check-methods) را ببینید.
 
@@ -28,7 +28,7 @@ SUBSCRIPTION_URL=https://example.com/subscription
 
 ```
 Accept: */*
-User-Agent: Xray-Checker
+User-Agent: RayPulse
 ```
 
 ### ۲. رشته Base64

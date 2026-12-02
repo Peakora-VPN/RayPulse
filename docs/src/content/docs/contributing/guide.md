@@ -7,15 +7,15 @@ description: Development guide
 
 1. Requirements:
 
-   - Go 1.20 or later
+   - Go 1.27.4 or later
    - Git
    - Make (optional, for using Makefile)
 
 2. Clone the repository:
 
 ```bash
-git clone https://github.com/kutovoys/xray-checker.git
-cd xray-checker
+git clone https://github.com/Peakora-VPN/RayPulse.git
+cd raypulse
 ```
 
 3. Install dependencies:
@@ -29,7 +29,7 @@ go mod download
 ```bash
 make build
 # or
-go build -o xray-checker
+go build -o raypulse
 ```
 
 ### Project Structure

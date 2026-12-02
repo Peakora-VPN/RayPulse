@@ -3,7 +3,7 @@ title: Формат подписки
 description: Варианты и примеры формата подписки
 ---
 
-Xray Checker поддерживает пять различных форматов для конфигурации прокси. Для настройки используйте [переменную окружения](/ru/configuration/envs#subscription_url) `SUBSCRIPTION_URL`.
+RayPulse поддерживает пять различных форматов для конфигурации прокси. Для настройки используйте [переменную окружения](/ru/configuration/envs#subscription_url) `SUBSCRIPTION_URL`.
 
 Подробнее о методах проверки прокси читайте в разделе [методы проверки](/ru/configuration/check-methods).
 
@@ -28,7 +28,7 @@ SUBSCRIPTION_URL=https://example.com/subscription
 
 ```
 Accept: */*
-User-Agent: Xray-Checker
+User-Agent: RayPulse
 ```
 
 ### 2. Строка Base64

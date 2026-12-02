@@ -9,7 +9,7 @@ Basic prometheus.yml configuration:
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     static_configs:
       - targets: ["localhost:2112"]
@@ -20,7 +20,7 @@ With authentication:
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     basic_auth:
       username: "metricsUser"
@@ -41,7 +41,7 @@ scrape_configs:
       - targets: ["pushgateway:9091"]
 ```
 
-Xray Checker configuration:
+RayPulse configuration:
 
 ```bash
 METRICS_PUSH_URL="http://user:password@pushgateway:9091"

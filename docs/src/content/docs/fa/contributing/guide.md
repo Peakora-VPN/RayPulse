@@ -14,8 +14,8 @@ description: راهنمای توسعه
 2. کلون کردن مخزن:
 
 ```bash
-git clone https://github.com/kutovoys/xray-checker.git
-cd xray-checker
+git clone https://github.com/Peakora-VPN/RayPulse.git
+cd raypulse
 ```
 
 3. نصب وابستگی‌ها:
@@ -29,7 +29,7 @@ go mod download
 ```bash
 make build
 # یا
-go build -o xray-checker
+go build -o raypulse
 ```
 
 ### ساختار پروژه

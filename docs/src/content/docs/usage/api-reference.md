@@ -1,11 +1,11 @@
 ---
 title: API Reference
-description: API Reference of Xray Checker
+description: API Reference of RayPulse
 ---
 
 ## Overview
 
-Xray Checker provides both public and protected HTTP endpoints. Protected endpoints require authentication when `METRICS_PROTECTED=true`.
+RayPulse provides both public and protected HTTP endpoints. Protected endpoints require authentication when `METRICS_PROTECTED=true`.
 
 ## Public Endpoints
 
@@ -277,7 +277,7 @@ http://username:password@localhost:2112/config/a1b2c3d4e5f67890
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     basic_auth:
       username: "username"

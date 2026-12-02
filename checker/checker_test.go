@@ -6,8 +6,8 @@ import (
 	"testing"
 	"time"
 
-	"xray-checker/metrics"
-	"xray-checker/models"
+	"github.com/Peakora-VPN/RayPulse/metrics"
+	"github.com/Peakora-VPN/RayPulse/models"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/client_golang/prometheus/testutil"

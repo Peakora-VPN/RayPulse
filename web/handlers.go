@@ -6,11 +6,11 @@ import (
 	"strings"
 	"sync"
 	"time"
-	"xray-checker/checker"
-	"xray-checker/config"
-	"xray-checker/metrics"
-	"xray-checker/models"
-	"xray-checker/subscription"
+	"github.com/Peakora-VPN/RayPulse/checker"
+	"github.com/Peakora-VPN/RayPulse/config"
+	"github.com/Peakora-VPN/RayPulse/metrics"
+	"github.com/Peakora-VPN/RayPulse/models"
+	"github.com/Peakora-VPN/RayPulse/subscription"
 )
 
 var (

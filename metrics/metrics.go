@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"xray-checker/logger"
+	"github.com/Peakora-VPN/RayPulse/logger"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/expfmt"

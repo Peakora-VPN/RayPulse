@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"xray-checker/logger"
-	"xray-checker/metrics"
-	"xray-checker/models"
+	"github.com/Peakora-VPN/RayPulse/logger"
+	"github.com/Peakora-VPN/RayPulse/metrics"
+	"github.com/Peakora-VPN/RayPulse/models"
 )
 
 type ProxyChecker struct {

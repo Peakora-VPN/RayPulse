@@ -1,6 +1,6 @@
 ---
 title: Возможности
-description: Возможности Xray Checker
+description: Возможности RayPulse
 tableOfContents: false
 ---
 
@@ -72,5 +72,5 @@ tableOfContents: false
 - 🐳 Возможность запуска как в [Docker-контейнере](/ru/usage/docker) (включая Docker Compose), так и в режиме [standalone CLI-приложения](/ru/usage/cli)
 
 :::tip[💡 Быстрый старт]
-Чтобы начать использовать Xray Checker прямо сейчас, перейдите в раздел [Быстрый старт](/ru/intro/quick-start)
+Чтобы начать использовать RayPulse прямо сейчас, перейдите в раздел [Быстрый старт](/ru/intro/quick-start)
 :::

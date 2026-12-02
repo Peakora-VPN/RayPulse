@@ -1,6 +1,6 @@
 ---
 title: امکانات
-description: امکانات Xray Checker
+description: امکانات RayPulse
 tableOfContents: false
 ---
 
@@ -72,5 +72,5 @@ tableOfContents: false
 - 🐳 قابلیت اجرا هم در [کانتینر Docker](/fa/usage/docker) (شامل Docker Compose) و هم به عنوان [برنامه CLI مستقل](/fa/usage/cli)
 
 :::tip[💡 شروع سریع]
-برای شروع استفاده از Xray Checker همین الان، به بخش [شروع سریع](/fa/intro/quick-start) بروید
+برای شروع استفاده از RayPulse همین الان، به بخش [شروع سریع](/fa/intro/quick-start) بروید
 :::

@@ -3,7 +3,7 @@ title: متریک‌ها
 description: گزینه‌ها و مثال‌های متریک‌ها
 ---
 
-Xray Checker دو متریک Prometheus برای نظارت بر وضعیت و عملکرد پروکسی ارائه می‌دهد. برای دستورالعمل‌های راه‌اندازی دقیق، [یکپارچه‌سازی Prometheus](/fa/integrations/prometheus) را ببینید.
+RayPulse دو متریک Prometheus برای نظارت بر وضعیت و عملکرد پروکسی ارائه می‌دهد. برای دستورالعمل‌های راه‌اندازی دقیق، [یکپارچه‌سازی Prometheus](/fa/integrations/prometheus) را ببینید.
 
 برای به تصویر کشیدن متریک‌ها، توصیه می‌کنیم از [Grafana](/fa/integrations/grafana) استفاده کنید.
 

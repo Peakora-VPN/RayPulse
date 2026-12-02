@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"time"
-	"xray-checker/logger"
+	"github.com/Peakora-VPN/RayPulse/logger"
 )
 
 type AssetLoader struct {

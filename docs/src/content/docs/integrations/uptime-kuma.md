@@ -3,7 +3,7 @@ title: Uptime Kuma
 description: Deployment options and examples
 ---
 
-Xray Checker provides individual status endpoints for each proxy, perfect for Uptime Kuma monitoring.
+RayPulse provides individual status endpoints for each proxy, perfect for Uptime Kuma monitoring.
 
 ### Basic Setup
 

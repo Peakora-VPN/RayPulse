@@ -7,15 +7,15 @@ description: Руководство по разработке
 
 1. Требования:
 
-   - Go 1.20 или новее
+   - Go 1.27.4 или новее
    - Git
    - Make (опционально, для использования Makefile)
 
 2. Клонирование репозитория:
 
 ```bash
-git clone https://github.com/kutovoys/xray-checker.git
-cd xray-checker
+git clone https://github.com/Peakora-VPN/RayPulse.git
+cd raypulse
 ```
 
 3. Установка зависимостей:
@@ -29,7 +29,7 @@ go mod download
 ```bash
 make build
 # или
-go build -o xray-checker
+go build -o raypulse
 ```
 
 ### Структура проекта

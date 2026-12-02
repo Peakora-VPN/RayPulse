@@ -3,7 +3,7 @@ title: Метрики
 description: Параметры и примеры метрик
 ---
 
-Xray Checker предоставляет две метрики Prometheus для мониторинга состояния и производительности прокси. Подробнее о настройке интеграции читайте в разделе [Prometheus](/ru/integrations/prometheus).
+RayPulse предоставляет две метрики Prometheus для мониторинга состояния и производительности прокси. Подробнее о настройке интеграции читайте в разделе [Prometheus](/ru/integrations/prometheus).
 
 Для визуализации метрик рекомендуется использовать [Grafana](/ru/integrations/grafana).
 

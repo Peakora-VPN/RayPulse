@@ -20,7 +20,7 @@ error parsing subscription: error getting subscription: unexpected status code: 
 
 - Неверный URL
 - URL больше не действителен
-- Сервер блокирует user agent Xray Checker
+- Сервер блокирует user agent RayPulse
 
 **Решения:**
 
@@ -51,7 +51,7 @@ error decoding Base64: illegal base64 data...
 
 #### Запуск на прокси-сервере
 
-При запуске Xray Checker на том же сервере, где размещены ваши прокси, вы **должны** использовать метод проверки `status` вместо метода `ip` по умолчанию.
+При запуске RayPulse на том же сервере, где размещены ваши прокси, вы **должны** использовать метод проверки `status` вместо метода `ip` по умолчанию.
 
 **Почему:**
 
@@ -226,7 +226,7 @@ error starting Xray: port already in use
 
 Есть два параметра уровня логирования:
 
-**Уровень логов приложения** - управляет логированием самого Xray Checker:
+**Уровень логов приложения** - управляет логированием самого RayPulse:
 
 ```bash
 LOG_LEVEL=debug
@@ -267,10 +267,10 @@ XRAY_LOG_LEVEL=warning
 
 ```bash
 # Проверка запущенного процесса
-ps aux | grep xray-checker
+ps aux | grep raypulse
 
 # Проверка открытых портов
-netstat -tulpn | grep xray-checker
+netstat -tulpn | grep raypulse
 ```
 
 ### Проверка сетевого подключения
@@ -287,13 +287,13 @@ curl --socks5 localhost:10000 -v https://api.ipify.org?format=text
 
 ```bash
 # Проверка логов контейнера
-docker logs xray-checker
+docker logs raypulse
 
 # Доступ к оболочке контейнера
-docker exec -it xray-checker sh
+docker exec -it raypulse sh
 
 # Проверка сети контейнера
-docker inspect xray-checker
+docker inspect raypulse
 ```
 
 ## Получение помощи
@@ -311,4 +311,4 @@ docker inspect xray-checker
 3. Укажите детали окружения:
    - Версия ОС
    - Версия Docker (если используется)
-   - Версия Xray Checker
+   - Версия RayPulse

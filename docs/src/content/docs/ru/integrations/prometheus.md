@@ -9,7 +9,7 @@ description: Варианты и примеры интеграции с Promethe
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     static_configs:
       - targets: ["localhost:2112"]
@@ -20,7 +20,7 @@ scrape_configs:
 
 ```yaml
 scrape_configs:
-  - job_name: "xray-checker"
+  - job_name: "raypulse"
     metrics_path: "/metrics"
     basic_auth:
       username: "metricsUser"
@@ -41,10 +41,10 @@ scrape_configs:
       - targets: ["pushgateway:9091"]
 ```
 
-Конфигурация Xray Checker:
+Конфигурация RayPulse:
 
 ```bash
-METRICS_PUSH_URL="http://user:password@pushgateway:9091/metrics/job/xray-checker"
+METRICS_PUSH_URL="http://user:password@pushgateway:9091/metrics/job/raypulse"
 ```
 `user:password@`: Используются только в случае когда включен basic auth
 `/metrics/job/{yourname}`: Эндпоинт для метрик, подробнее читатйте в документации pushgateway

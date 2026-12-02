@@ -20,7 +20,7 @@ error parsing subscription: error getting subscription: unexpected status code: 
 
 - URL is incorrect
 - URL is no longer valid
-- Server blocks Xray Checker user agent
+- Server blocks RayPulse user agent
 
 **Solutions:**
 
@@ -51,7 +51,7 @@ error decoding Base64: illegal base64 data...
 
 #### Running on Proxy Server
 
-When running Xray Checker on the same server where your proxies are hosted, you **must** use the `status` check method instead of the default `ip` method.
+When running RayPulse on the same server where your proxies are hosted, you **must** use the `status` check method instead of the default `ip` method.
 
 **Why:**
 
@@ -226,7 +226,7 @@ error starting Xray: port already in use
 
 There are two log level settings:
 
-**Application Log Level** - controls Xray Checker's own logging:
+**Application Log Level** - controls RayPulse's own logging:
 
 ```bash
 LOG_LEVEL=debug
@@ -267,10 +267,10 @@ This gives detailed app logs while keeping Xray output manageable.
 
 ```bash
 # Check if process is running
-ps aux | grep xray-checker
+ps aux | grep raypulse
 
 # Check open ports
-netstat -tulpn | grep xray-checker
+netstat -tulpn | grep raypulse
 ```
 
 ### Verify Network Connectivity
@@ -287,13 +287,13 @@ curl --socks5 localhost:10000 -v https://api.ipify.org?format=text
 
 ```bash
 # Check container logs
-docker logs xray-checker
+docker logs raypulse
 
 # Access container shell
-docker exec -it xray-checker sh
+docker exec -it raypulse sh
 
 # Check container network
-docker inspect xray-checker
+docker inspect raypulse
 ```
 
 ## Getting Help
@@ -311,4 +311,4 @@ If you're still experiencing issues:
 3. Include environment details:
    - OS version
    - Docker version (if using)
-   - Xray Checker version
+   - RayPulse version

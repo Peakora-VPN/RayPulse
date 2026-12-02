@@ -3,7 +3,7 @@ title: Badge System
 description: Embed proxy status indicators anywhere
 ---
 
-Xray Checker includes a powerful badge system that allows you to embed real-time proxy status indicators anywhere — status pages, dashboards, documentation, or README files.
+RayPulse includes a powerful badge system that allows you to embed real-time proxy status indicators anywhere — status pages, dashboards, documentation, or README files.
 
 ## Features
 
@@ -18,7 +18,7 @@ Xray Checker includes a powerful badge system that allows you to embed real-time
 The simplest badge URL:
 
 ```
-https://your-xray-checker.com/?stableId=abc123def456
+https://your-raypulse.com/?stableId=abc123def456
 ```
 
 This displays a badge showing the proxy status, name, and latency.
@@ -28,7 +28,7 @@ This displays a badge showing the proxy status, name, and latency.
 Each proxy has a unique `stableId` that persists across restarts. Get it from the API:
 
 ```bash
-curl https://your-xray-checker.com/api/v1/public/proxies
+curl https://your-raypulse.com/api/v1/public/proxies
 ```
 
 Response:
