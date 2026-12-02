@@ -25,6 +25,15 @@ docker run -d --name raypulse --env-file .env -p 127.0.0.1:2112:2112 \
 
 Open `http://localhost:2112/` for the dashboard. Prometheus scrapes `/metrics` and availability monitors can use `/health`. For a published image, replace `raypulse:local` with `<dockerhub-namespace>/raypulse:<release-tag>`.
 
+To retry failed proxy checks, add these settings to `.env` before creating the container.
+
+```dotenv
+PROXY_CHECK_RETRIES=2
+PROXY_CHECK_RETRY_INTERVAL=2s
+```
+
+This gives each proxy up to three attempts per check, with a two-second delay after each failed attempt that is retried. Checks stop at the first success. Retries are disabled by default (`0`), and the default delay is `2s`. Set the delay to `0s` to retry immediately. The dashboard, the proxy API field `attempts`, and the Prometheus gauge `xray_proxy_check_attempts` show the number of attempts in the latest completed check, including the first attempt.
+
 ## Upgrading from Xray Checker
 
 Update the image reference or executable to `raypulse`. Keep your existing environment variables, API paths, and Prometheus queries using `xray_proxy_*`. If your subscription provider expects the original client identifier, set `SUBSCRIPTION_USER_AGENT=Xray-Checker`. Xray-core 26.11.9 rejects public VLESS endpoints without TLS, REALITY, or VLESS encryption. TLS endpoints require valid certificate verification.

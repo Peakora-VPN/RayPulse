@@ -1000,6 +1000,11 @@
                       ></div>
                     </template>
                   </div>
+                  <span
+                    class="text-xs text-muted tabular-nums whitespace-nowrap"
+                    x-show="item.proxy.attempts > 0"
+                    x-text="'Attempts: ' + item.proxy.attempts"
+                  ></span>
                 </div>
 
                 {{ if not .IsPublic }}
@@ -1154,7 +1159,7 @@
 
           proxies: [
             {{ range $.Endpoints }}
-            { name: "{{.Name}}", protocol: "{{.Protocol}}", stableId: "{{.StableID}}", groupName: "{{.GroupName}}", {{ if $.ShowServerDetails }}serverInfo: "{{.ServerInfo}}", proxyPort: {{.ProxyPort}}, {{ end }}{{ if not $.IsPublic }}url: "{{.URL}}", {{ end }}index: {{.Index}}, status: {{.Status}}, latency: "{{ formatLatency .Latency }}", latencyMs: {{ .Latency.Milliseconds }} },
+            { name: "{{.Name}}", protocol: "{{.Protocol}}", stableId: "{{.StableID}}", groupName: "{{.GroupName}}", {{ if $.ShowServerDetails }}serverInfo: "{{.ServerInfo}}", proxyPort: {{.ProxyPort}}, {{ end }}{{ if not $.IsPublic }}url: "{{.URL}}", {{ end }}index: {{.Index}}, status: {{.Status}}, latency: "{{ formatLatency .Latency }}", latencyMs: {{ .Latency.Milliseconds }}, attempts: {{.Attempts}} },
             {{ end }}
           ],
 
@@ -1381,11 +1386,12 @@
               const json = await res.json();
               if (json.success && json.data) {
                 json.data.forEach(updated => {
-                  const proxy = this.proxies.find(p => p.name === updated.name);
+                  const proxy = this.proxies.find(p => p.stableId === updated.stableId);
                   if (proxy) {
                     proxy.status = updated.online;
                     proxy.latencyMs = updated.latencyMs;
                     proxy.latency = updated.latencyMs > 0 ? updated.latencyMs + 'ms' : 'n/a';
+                    proxy.attempts = updated.attempts;
                   }
                 });
                 // Update badge proxy if in badge mode
