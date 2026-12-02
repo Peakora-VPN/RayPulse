@@ -1053,10 +1053,12 @@
           200/503 for monitoring</span
         >
         <span class="truncate max-w-full"
-          >Check: {{.CheckMethod}} · Interval: {{.CheckInterval}}s · Timeout:
-          {{.Timeout}}s · {{ if eq .CheckMethod "ip" }}{{.IPCheckUrl}}{{ else if
-          eq .CheckMethod "status" }}{{.StatusCheckUrl}}{{ else if eq
-          .CheckMethod "download" }}{{.DownloadUrl}}{{ end }}</span
+          >Check: {{.CheckMethod}}{{ if or (eq .CheckMethod "proxy")
+          (eq .CheckMethod "proxy-head") }} ({{.PingMode}}){{ end }} · Interval:
+          {{.CheckInterval}}s · Timeout: {{.Timeout}}s{{ if eq .CheckMethod "ip" }}
+          · {{.IPCheckUrl}}{{ else if eq .CheckMethod "status" }} ·
+          {{.StatusCheckUrl}}{{ else if eq .CheckMethod "download" }} ·
+          {{.DownloadUrl}}{{ end }}</span
         >
       </div>
       {{ end }} {{ end }}

@@ -55,6 +55,7 @@ type StatusResponse struct {
 type ConfigResponse struct {
 	CheckInterval              int      `json:"checkInterval"`
 	CheckMethod                string   `json:"checkMethod"`
+	PingMode                   string   `json:"pingMode"`
 	CheckRetries               int      `json:"checkRetries"`
 	CheckRetryInterval         string   `json:"checkRetryInterval"`
 	Timeout                    int      `json:"timeout"`
@@ -344,6 +345,7 @@ func APIConfigHandler(proxyChecker *checker.ProxyChecker) http.HandlerFunc {
 		writeJSON(w, ConfigResponse{
 			CheckInterval:              config.CLIConfig.Proxy.CheckInterval,
 			CheckMethod:                config.CLIConfig.Proxy.CheckMethod,
+			PingMode:                   config.CLIConfig.Proxy.PingMode,
 			CheckRetries:               config.CLIConfig.Proxy.CheckRetries,
 			CheckRetryInterval:         config.CLIConfig.Proxy.CheckRetryInterval.String(),
 			Timeout:                    config.CLIConfig.Proxy.Timeout,

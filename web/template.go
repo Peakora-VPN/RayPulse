@@ -40,6 +40,7 @@ type PageData struct {
 	IPCheckUrl                 string
 	SimulateLatency            bool
 	CheckMethod                string
+	PingMode                   string
 	StatusCheckUrl             string
 	DownloadUrl                string
 	Timeout                    int

@@ -34,6 +34,16 @@ PROXY_CHECK_RETRY_INTERVAL=2s
 
 This gives each proxy up to three attempts per check, with a two-second delay after each failed attempt that is retried. Checks stop at the first success. Retries are disabled by default (`0`), and the default delay is `2s`. Set the delay to `0s` to retry immediately. The dashboard, the proxy API field `attempts`, and the Prometheus gauge `xray_proxy_check_attempts` show the number of attempts in the latest completed check, including the first attempt.
 
+To measure latency through Xray, set `PROXY_CHECK_METHOD=proxy` for GET or `proxy-head` for HEAD, and set `PROXY_PING_URL` to an HTTP(S) endpoint that responds with 2xx, such as `https://cp.cloudflare.com/generate_204`.
+
+| `PROXY_PING_MODE` | Latency measured |
+| --- | --- |
+| `default` | First response byte of a single request on a new connection. |
+| `double` | First response byte of the second request, which opens a new connection. |
+| `keepalive` | First response byte of the second request on the same connection. The URL must permit connection reuse. |
+
+`PROXY_TIMEOUT` sets the timeout in seconds for the entire attempt. Retries repeat the selected mode. A warm-up request counts as part of the attempt.
+
 ## Upgrading from Xray Checker
 
 Update the image reference or executable to `raypulse`. Keep your existing environment variables, API paths, and Prometheus queries using `xray_proxy_*`. If your subscription provider expects the original client identifier, set `SUBSCRIPTION_USER_AGENT=Xray-Checker`. Xray-core 26.11.9 rejects public VLESS endpoints without TLS, REALITY, or VLESS encryption. TLS endpoints require valid certificate verification.

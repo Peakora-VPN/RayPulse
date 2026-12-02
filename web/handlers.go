@@ -85,6 +85,7 @@ func IndexHandler(version string, proxyChecker *checker.ProxyChecker) http.Handl
 			CheckInterval:              config.CLIConfig.Proxy.CheckInterval,
 			IPCheckUrl:                 config.CLIConfig.Proxy.IpCheckUrl,
 			CheckMethod:                config.CLIConfig.Proxy.CheckMethod,
+			PingMode:                   config.CLIConfig.Proxy.PingMode,
 			StatusCheckUrl:             config.CLIConfig.Proxy.StatusCheckUrl,
 			DownloadUrl:                config.CLIConfig.Proxy.DownloadUrl,
 			SimulateLatency:            config.CLIConfig.Proxy.SimulateLatency,

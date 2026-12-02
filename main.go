@@ -97,6 +97,10 @@ func main() {
 			Count:    config.CLIConfig.Proxy.CheckRetries,
 			Interval: config.CLIConfig.Proxy.CheckRetryInterval,
 		},
+		checker.PingOptions{
+			URL:  config.CLIConfig.Proxy.PingURL,
+			Mode: config.CLIConfig.Proxy.PingMode,
+		},
 	)
 
 	// The collector renders metrics from the checker's current proxy snapshot on

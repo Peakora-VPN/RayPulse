@@ -311,8 +311,13 @@ components:
           example: 300
         checkMethod:
           type: string
-          enum: [ip, status, download]
+          enum: [ip, status, download, proxy, proxy-head]
           example: "ip"
+        pingMode:
+          type: string
+          enum: [default, double, keepalive]
+          description: Measurement mode for proxy and proxy-head checks.
+          example: "keepalive"
         checkRetries:
           type: integer
           minimum: 0

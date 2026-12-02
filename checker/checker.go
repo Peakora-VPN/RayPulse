@@ -31,7 +31,13 @@ type ProxyChecker struct {
 	checkMethod      string
 	checkConcurrency int // max proxies checked in parallel per cycle; 0 = unlimited
 	retry            RetryPolicy
+	ping             PingOptions
 	mu               sync.RWMutex
+}
+
+type PingOptions struct {
+	URL  string
+	Mode string
 }
 
 type RetryPolicy struct {
@@ -47,7 +53,7 @@ type CheckResult struct {
 	Attempts  uint64
 }
 
-func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL string, ipCheckTimeout int, genMethodURL string, downloadURL string, downloadTimeout int, downloadMinSize int64, checkMethod string, checkConcurrency int, retry RetryPolicy) *ProxyChecker {
+func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL string, ipCheckTimeout int, genMethodURL string, downloadURL string, downloadTimeout int, downloadMinSize int64, checkMethod string, checkConcurrency int, retry RetryPolicy, ping PingOptions) *ProxyChecker {
 	return &ProxyChecker{
 		proxies:   proxies,
 		startPort: startPort,
@@ -63,6 +69,7 @@ func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL st
 		checkMethod:      checkMethod,
 		checkConcurrency: checkConcurrency,
 		retry:            retry,
+		ping:             ping,
 	}
 }
 
@@ -143,6 +150,10 @@ func (pc *ProxyChecker) checkProxyInternal(proxy *models.ProxyConfig) {
 		check = pc.checkByIP
 	case "status":
 		check = pc.checkByGen
+	case "proxy", "proxy-head":
+		client.Transport.(*http.Transport).DisableKeepAlives = pc.ping.Mode != "keepalive"
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		check = pc.checkByProxyPing
 	case "download":
 		check = pc.checkByDownload
 	default:
@@ -206,19 +217,46 @@ func (pc *ProxyChecker) checkByIP(client *http.Client) (bool, string, time.Durat
 }
 
 func (pc *ProxyChecker) checkByGen(client *http.Client) (bool, string, time.Duration, error) {
-	req, err := http.NewRequest("GET", pc.genMethodURL, nil)
+	return checkHTTP(context.Background(), client, http.MethodGet, pc.genMethodURL, false, false)
+}
+
+func (pc *ProxyChecker) checkByProxyPing(client *http.Client) (bool, string, time.Duration, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), client.Timeout)
+	defer cancel()
+	defer client.CloseIdleConnections()
+
+	method := http.MethodGet
+	if pc.checkMethod == "proxy-head" {
+		method = http.MethodHead
+	}
+	keepAlive := pc.ping.Mode == "keepalive"
+	if keepAlive || pc.ping.Mode == "double" {
+		ok, message, latency, err := checkHTTP(ctx, client, method, pc.ping.URL, keepAlive, false)
+		if !ok {
+			return false, message, latency, err
+		}
+	}
+	return checkHTTP(ctx, client, method, pc.ping.URL, false, keepAlive)
+}
+
+func checkHTTP(ctx context.Context, client *http.Client, method, target string, drainBody, requireReuse bool) (bool, string, time.Duration, error) {
+	req, err := http.NewRequestWithContext(ctx, method, target, nil)
 	if err != nil {
 		return false, "", 0, err
 	}
 
 	var ttfb time.Duration
+	var reused bool
 	start := time.Now()
 	trace := &httptrace.ClientTrace{
+		GotConn: func(info httptrace.GotConnInfo) {
+			reused = info.Reused
+		},
 		GotFirstResponseByte: func() {
 			ttfb = time.Since(start)
 		},
 	}
-	req = req.WithContext(httptrace.WithClientTrace(context.Background(), trace))
+	req = req.WithContext(httptrace.WithClientTrace(ctx, trace))
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -227,7 +265,18 @@ func (pc *ProxyChecker) checkByGen(client *http.Client) (bool, string, time.Dura
 	defer resp.Body.Close()
 
 	logMessage := fmt.Sprintf("Status: %d", resp.StatusCode)
-	return resp.StatusCode >= 200 && resp.StatusCode < 300, logMessage, ttfb, nil
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return false, logMessage, ttfb, nil
+	}
+	if requireReuse && !reused {
+		return false, "Ping URL did not reuse the connection", ttfb, nil
+	}
+	if drainBody {
+		if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+			return false, "", ttfb, err
+		}
+	}
+	return true, logMessage, ttfb, nil
 }
 
 func (pc *ProxyChecker) checkByDownload(client *http.Client) (bool, string, time.Duration, error) {
@@ -364,9 +413,11 @@ func (pc *ProxyChecker) MetricsSnapshot() []metrics.ProxyMetric {
 }
 
 func (pc *ProxyChecker) CheckAllProxies() {
-	if _, err := pc.GetCurrentIP(); err != nil {
-		logger.Warn("Error getting current IP: %v", err)
-		return
+	if pc.checkMethod == "ip" {
+		if _, err := pc.GetCurrentIP(); err != nil {
+			logger.Warn("Error getting current IP: %v", err)
+			return
+		}
 	}
 
 	pc.mu.RLock()
