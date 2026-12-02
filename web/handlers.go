@@ -6,6 +6,7 @@ import (
 	"strings"
 	"sync"
 	"time"
+
 	"github.com/Peakora-VPN/RayPulse/checker"
 	"github.com/Peakora-VPN/RayPulse/config"
 	"github.com/Peakora-VPN/RayPulse/metrics"
@@ -27,6 +28,7 @@ type EndpointInfo struct {
 	Index      int
 	Status     bool
 	Latency    time.Duration
+	Attempts   uint64
 	StableID   string
 	GroupName  string
 }
@@ -61,6 +63,7 @@ func IndexHandler(version string, proxyChecker *checker.ProxyChecker) http.Handl
 					Index:     ep.Index,
 					Status:    ep.Status,
 					Latency:   ep.Latency,
+					Attempts:  ep.Attempts,
 					StableID:  ep.StableID,
 					GroupName: ep.GroupName,
 				}
@@ -140,17 +143,17 @@ func ConfigStatusHandler(proxyChecker *checker.ProxyChecker) http.HandlerFunc {
 			return
 		}
 
-		status, latency, _, ok := proxyChecker.GetProxyResultByStableID(path)
+		result, ok := proxyChecker.GetProxyResultByStableID(path)
 		if !ok {
 			http.Error(w, "Status not available", http.StatusNotFound)
 			return
 		}
 
 		if config.CLIConfig.Proxy.SimulateLatency {
-			time.Sleep(time.Duration(latency))
+			time.Sleep(result.Latency)
 		}
 
-		if status {
+		if result.Online {
 			w.WriteHeader(http.StatusOK)
 			w.Write([]byte("OK"))
 		} else {
@@ -170,7 +173,7 @@ func RegisterConfigEndpoints(proxies []*models.ProxyConfig, proxyChecker *checke
 
 		endpoint := fmt.Sprintf("./config/%s", proxy.StableID)
 
-		status, latency, _, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
+		result, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
 
 		endpoints = append(endpoints, EndpointInfo{
 			Name:       proxy.Name,
@@ -179,8 +182,9 @@ func RegisterConfigEndpoints(proxies []*models.ProxyConfig, proxyChecker *checke
 			URL:        endpoint,
 			ProxyPort:  startPort + proxy.Index,
 			Index:      proxy.Index,
-			Status:     status,
-			Latency:    latency,
+			Status:     result.Online,
+			Latency:    result.Latency,
+			Attempts:   result.Attempts,
 			StableID:   proxy.StableID,
 			GroupName:  proxy.GroupName,
 		})

@@ -1,6 +1,11 @@
 package main
 
 import (
+	"net/http"
+	"strings"
+	"sync"
+	"time"
+
 	"github.com/Peakora-VPN/RayPulse/checker"
 	"github.com/Peakora-VPN/RayPulse/config"
 	"github.com/Peakora-VPN/RayPulse/logger"
@@ -9,9 +14,6 @@ import (
 	"github.com/Peakora-VPN/RayPulse/subscription"
 	"github.com/Peakora-VPN/RayPulse/web"
 	"github.com/Peakora-VPN/RayPulse/xray"
-	"net/http"
-	"strings"
-	"time"
 
 	"github.com/go-co-op/gocron/v2"
 	"github.com/prometheus/client_golang/prometheus"
@@ -91,6 +93,10 @@ func main() {
 		config.CLIConfig.Proxy.DownloadMinSize,
 		config.CLIConfig.Proxy.CheckMethod,
 		config.CLIConfig.Proxy.CheckConcurrency,
+		checker.RetryPolicy{
+			Count:    config.CLIConfig.Proxy.CheckRetries,
+			Interval: config.CLIConfig.Proxy.CheckRetryInterval,
+		},
 	)
 
 	// The collector renders metrics from the checker's current proxy snapshot on
@@ -144,10 +150,17 @@ func main() {
 	if err != nil {
 		logger.Fatal("Error creating scheduler: %v", err)
 	}
-	// Skip a scheduled check while another scheduled check is still running.
+	// Keep SOCKS port assignments stable throughout each check cycle.
+	var checkMu sync.Mutex
 	_, err = scheduler.NewJob(
 		gocron.DurationJob(time.Duration(config.CLIConfig.Proxy.CheckInterval)*time.Second),
-		gocron.NewTask(runCheckIteration),
+		gocron.NewTask(func() {
+			if !checkMu.TryLock() {
+				return
+			}
+			defer checkMu.Unlock()
+			runCheckIteration()
+		}),
 		gocron.WithStartAt(gocron.WithStartImmediately()),
 		gocron.WithSingletonMode(gocron.LimitModeReschedule),
 	)
@@ -176,6 +189,8 @@ func main() {
 				}
 
 				if !xray.IsConfigsEqual(*proxyConfigs, newConfigs) {
+					checkMu.Lock()
+					defer checkMu.Unlock()
 					if err := updateConfiguration(newConfigs, proxyConfigs, xrayRunner, proxyChecker); err != nil {
 						logger.Error("Error updating configuration: %v", err)
 					} else {

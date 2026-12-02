@@ -21,7 +21,7 @@ type ProxyChecker struct {
 	ipCheck          string
 	currentIP        string
 	httpClient       *http.Client
-	results          sync.Map // proxyMetricLabels -> proxyResult
+	results          sync.Map // proxyMetricLabels -> CheckResult
 	ipInitialized    bool
 	ipCheckTimeout   int
 	genMethodURL     string
@@ -30,20 +30,24 @@ type ProxyChecker struct {
 	downloadMinSize  int64
 	checkMethod      string
 	checkConcurrency int // max proxies checked in parallel per cycle; 0 = unlimited
+	retry            RetryPolicy
 	mu               sync.RWMutex
 }
 
-// proxyResult is the latest check outcome for one proxy. Metrics are rendered from
-// these at scrape time (a pull model), so there is no separate metric state to keep
-// in sync and no series to delete — the metrics collector simply reflects whatever
-// results exist for the current proxy set.
-type proxyResult struct {
-	status    bool
-	latency   time.Duration
-	lastCheck time.Time
+type RetryPolicy struct {
+	Count    int // additional attempts after a failed check
+	Interval time.Duration
 }
 
-func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL string, ipCheckTimeout int, genMethodURL string, downloadURL string, downloadTimeout int, downloadMinSize int64, checkMethod string, checkConcurrency int) *ProxyChecker {
+// CheckResult is the outcome of the last completed check for one proxy.
+type CheckResult struct {
+	Online    bool
+	Latency   time.Duration
+	LastCheck int64 // Unix timestamp in seconds
+	Attempts  uint64
+}
+
+func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL string, ipCheckTimeout int, genMethodURL string, downloadURL string, downloadTimeout int, downloadMinSize int64, checkMethod string, checkConcurrency int, retry RetryPolicy) *ProxyChecker {
 	return &ProxyChecker{
 		proxies:   proxies,
 		startPort: startPort,
@@ -58,6 +62,7 @@ func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL st
 		downloadMinSize:  downloadMinSize,
 		checkMethod:      checkMethod,
 		checkConcurrency: checkConcurrency,
+		retry:            retry,
 	}
 }
 
@@ -116,24 +121,11 @@ func (pc *ProxyChecker) checkProxyInternal(proxy *models.ProxyConfig) {
 
 	metricKey := proxyMetricKey(proxy)
 
-	storeResult := func(status bool, latency time.Duration) {
-		pc.results.Store(metricKey, proxyResult{
-			status:    status,
-			latency:   latency,
-			lastCheck: time.Now(),
-		})
-	}
-
-	setFailed := func() {
-		storeResult(false, 0)
-	}
-
 	proxyURL := fmt.Sprintf("socks5://127.0.0.1:%d", pc.startPort+proxy.Index)
 	proxyURLParsed, err := url.Parse(proxyURL)
 	if err != nil {
 		logger.Error("Error parsing proxy URL %s: %v", proxyURL, err)
-		setFailed()
-
+		pc.results.Store(metricKey, CheckResult{LastCheck: time.Now().Unix()})
 		return
 	}
 
@@ -145,36 +137,41 @@ func (pc *ProxyChecker) checkProxyInternal(proxy *models.ProxyConfig) {
 		Timeout: time.Second * time.Duration(pc.ipCheckTimeout),
 	}
 
-	var checkSuccess bool
-	var checkErr error
-	var logMessage string
-	var latency time.Duration
-
-	if pc.checkMethod == "ip" {
-		checkSuccess, logMessage, latency, checkErr = pc.checkByIP(client)
-	} else if pc.checkMethod == "status" {
-		checkSuccess, logMessage, latency, checkErr = pc.checkByGen(client)
-	} else if pc.checkMethod == "download" {
-		checkSuccess, logMessage, latency, checkErr = pc.checkByDownload(client)
-	} else {
+	var check func(*http.Client) (bool, string, time.Duration, error)
+	switch pc.checkMethod {
+	case "ip":
+		check = pc.checkByIP
+	case "status":
+		check = pc.checkByGen
+	case "download":
+		check = pc.checkByDownload
+	default:
 		logger.Error("Invalid check method: %s", pc.checkMethod)
 		return
 	}
 
-	if checkErr != nil {
-		logger.Error("%s | %v", proxy.Name, checkErr)
-		setFailed()
-
-		return
+	var result CheckResult
+	for remaining := pc.retry.Count; ; remaining-- {
+		result.Attempts++
+		success, message, latency, err := check(client)
+		if success && err == nil {
+			result.Online = true
+			result.Latency = latency
+			logger.Result("%s | Success | %s | Latency: %s | Attempts: %d", proxy.Name, message, latency, result.Attempts)
+			break
+		}
+		if remaining <= 0 {
+			if err != nil {
+				logger.Error("%s | %v | Attempts: %d", proxy.Name, err, result.Attempts)
+			} else {
+				logger.Error("%s | Failed | %s | Latency: %s | Attempts: %d", proxy.Name, message, latency, result.Attempts)
+			}
+			break
+		}
+		time.Sleep(pc.retry.Interval)
 	}
-
-	if !checkSuccess {
-		logger.Error("%s | Failed | %s | Latency: %s", proxy.Name, logMessage, latency)
-		setFailed()
-	} else {
-		logger.Result("%s | Success | %s | Latency: %s", proxy.Name, logMessage, latency)
-		storeResult(true, latency)
-	}
+	result.LastCheck = time.Now().Unix()
+	pc.results.Store(metricKey, result)
 }
 
 func (pc *ProxyChecker) checkByIP(client *http.Client) (bool, string, time.Duration, error) {
@@ -349,7 +346,7 @@ func (pc *ProxyChecker) MetricsSnapshot() []metrics.ProxyMetric {
 			// Not checked yet: no series until the first result, matching prior behavior.
 			continue
 		}
-		r := v.(proxyResult)
+		r := v.(CheckResult)
 		out = append(out, metrics.ProxyMetric{
 			Protocol:     key.protocol,
 			Address:      key.address,
@@ -358,8 +355,9 @@ func (pc *ProxyChecker) MetricsSnapshot() []metrics.ProxyMetric {
 			StableID:     key.stableID,
 			GroupName:    key.groupName,
 			CustomLabels: proxy.MetricsLabels,
-			Online:       r.status,
-			LatencyMs:    float64(r.latency.Milliseconds()),
+			Online:       r.Online,
+			LatencyMs:    float64(r.Latency.Milliseconds()),
+			Attempts:     r.Attempts,
 		})
 	}
 	return out
@@ -405,15 +403,13 @@ func runBoundedChecks(proxies []*models.ProxyConfig, concurrency int, check func
 	wg.Wait()
 }
 
-// GetProxyResultByStableID returns the latest check outcome for the proxy with the
-// given stable_id: online status, latency, last-check time as a Unix timestamp in
-// seconds (0 if never checked), and whether a result was found.
+// GetProxyResultByStableID returns the latest completed check outcome for a proxy.
 //
 // Lookup is by the unique stable_id (and the full metric key it maps to), the same
 // key /metrics uses — so proxies that share a display name are never confused. A
 // previous name-based lookup returned the first same-named proxy's result, making
 // /config/{id}, the dashboard and the JSON API disagree with /metrics (issue #172).
-func (pc *ProxyChecker) GetProxyResultByStableID(stableID string) (bool, time.Duration, int64, bool) {
+func (pc *ProxyChecker) GetProxyResultByStableID(stableID string) (CheckResult, bool) {
 	pc.mu.RLock()
 	var metricKey proxyMetricLabels
 	found := false
@@ -430,20 +426,15 @@ func (pc *ProxyChecker) GetProxyResultByStableID(stableID string) (bool, time.Du
 	pc.mu.RUnlock()
 
 	if !found {
-		return false, 0, 0, false
+		return CheckResult{}, false
 	}
 
 	v, ok := pc.results.Load(metricKey)
 	if !ok {
-		return false, 0, 0, false
+		return CheckResult{}, false
 	}
 
-	r := v.(proxyResult)
-	var lastCheck int64
-	if !r.lastCheck.IsZero() {
-		lastCheck = r.lastCheck.Unix()
-	}
-	return r.status, r.latency, lastCheck, true
+	return v.(CheckResult), true
 }
 
 func (pc *ProxyChecker) GetProxyByStableID(stableID string) (*models.ProxyConfig, bool) {

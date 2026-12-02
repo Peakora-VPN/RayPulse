@@ -221,6 +221,11 @@ components:
           format: int64
           description: Unix timestamp (seconds) of the last check; 0 if not checked yet
           example: 1751130000
+        attempts:
+          type: integer
+          minimum: 0
+          description: Attempts in the last completed check, including the first attempt. Zero if no attempt has been recorded.
+          example: 2
 
     ProxyInfo:
       type: object
@@ -267,6 +272,11 @@ components:
           format: int64
           description: Unix timestamp (seconds) of the last check; 0 if not checked yet
           example: 1751130000
+        attempts:
+          type: integer
+          minimum: 0
+          description: Attempts in the last completed check, including the first attempt. Zero if no attempt has been recorded.
+          example: 2
         metricsLabels:
           type: object
           additionalProperties:
@@ -303,6 +313,15 @@ components:
           type: string
           enum: [ip, status, download]
           example: "ip"
+        checkRetries:
+          type: integer
+          minimum: 0
+          description: Maximum additional attempts after a failed check.
+          example: 0
+        checkRetryInterval:
+          type: string
+          description: Delay between attempts as a Go duration.
+          example: "2s"
         timeout:
           type: integer
           example: 30
