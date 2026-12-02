@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Peakora-VPN/RayPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/Peakora-VPN/RayPulse/actions/workflows/ci.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/Peakora-VPN/RayPulse)](https://github.com/Peakora-VPN/RayPulse/releases)
-[Русский](README_RU.md) · [Documentation](docs/README.md)
+[Русский](README_RU.md)
 
 RayPulse is a fork of [Xray Checker](https://github.com/kutovoys/xray-checker). It checks proxy reachability with embedded Xray-core and reports results through Prometheus, a web dashboard, and a REST API.
 
@@ -29,7 +29,13 @@ Open `http://localhost:2112/` for the dashboard. Prometheus scrapes `/metrics` a
 
 Update the image reference or executable to `raypulse`. Keep your existing environment variables, API paths, and Prometheus queries using `xray_proxy_*`. If your subscription provider expects the original client identifier, set `SUBSCRIPTION_USER_AGENT=Xray-Checker`. Xray-core 26.11.9 rejects public VLESS endpoints without TLS, REALITY, or VLESS encryption. TLS endpoints require valid certificate verification.
 
-See the [Docker guide](docs/src/content/docs/usage/docker.md), [workflow setup](docs/src/content/docs/usage/github-actions.md), and [release downloads](https://github.com/Peakora-VPN/RayPulse/releases).
+The container runs as UID `1000`. Use a writable volume at `/app/geo` and grant the UID write access when bind-mounting a host directory. The first start downloads GeoIP and GeoSite from GitHub. Put private subscription URLs in a local `.env` file or in Actions secrets for trusted scheduled checks.
+
+## Publishing from the fork
+
+1. Enable workflows in the fork's **Actions** tab and allow the actions used in `.github/workflows/`.
+2. Create a Docker Hub repository called `raypulse`. Set the Actions variable `DOCKERHUB_NAMESPACE` and secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` for image publishing. To sync the Docker Hub description, add `DOCKERHUB_DESCRIPTION_TOKEN` with read/write/delete scope and give the login Admin access to the Docker Hub repository.
+3. Push a release tag, such as `v0.1.0`, on a tested commit. GoReleaser publishes [release archives](https://github.com/Peakora-VPN/RayPulse/releases) using the built-in `GITHUB_TOKEN`. The Docker workflow publishes Linux amd64 and arm64 images if `DOCKERHUB_NAMESPACE` is set. Stable tags update `:latest`, while prerelease tags get their own image tag.
 
 ## Contributing
 

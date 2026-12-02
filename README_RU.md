@@ -2,7 +2,7 @@
 
 [![CI](https://github.com/Peakora-VPN/RayPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/Peakora-VPN/RayPulse/actions/workflows/ci.yml)
 [![GitHub Release](https://img.shields.io/github/v/release/Peakora-VPN/RayPulse)](https://github.com/Peakora-VPN/RayPulse/releases)
-[English](README.md) · [Документация](docs/README.md)
+[English](README.md)
 
 RayPulse — форк [Xray Checker](https://github.com/kutovoys/xray-checker). Он проверяет доступность прокси через встроенный Xray-core и отдаёт результаты в Prometheus, веб-панель и REST API.
 
@@ -32,7 +32,11 @@ docker run -d --name raypulse --env-file .env -p 127.0.0.1:2112:2112 \
 - Xray-core 26.11.9 отклоняет публичные VLESS-узлы без TLS, REALITY или шифрования VLESS. Для TLS требуется корректная проверка сертификата.
 - Контейнер работает от UID `1000`. Для кеша GeoIP и GeoSite подключите именованный том к `/app/geo`. При использовании каталога хоста дайте UID `1000` право записи в него. Локальные подписки можно подключить отдельным томом в режиме `:ro`. Для первой загрузки геофайлов контейнеру нужен доступ к GitHub.
 
-Подробнее в [руководстве по Docker](docs/src/content/docs/ru/usage/docker.md) и [настройке GitHub Actions](docs/src/content/docs/ru/usage/github-actions.md). Бинарники публикуются в [GitHub Releases](https://github.com/Peakora-VPN/RayPulse/releases).
+## Публикация из форка
+
+1. Во вкладке **Actions** репозитория включите workflows. Проверьте, что политика организации разрешает действия из `.github/workflows/`.
+2. Создайте репозиторий `raypulse` в Docker Hub. В **Settings → Secrets and variables → Actions** задайте переменную `DOCKERHUB_NAMESPACE` с именем аккаунта или организации, а также секреты `DOCKERHUB_USERNAME` и `DOCKERHUB_TOKEN` с правом записи образа. Для синхронизации описания нужен отдельный `DOCKERHUB_DESCRIPTION_TOKEN` с правами read/write/delete и пользователь с ролью Admin в Docker Hub-репозитории.
+3. Поставьте тег вроде `v0.1.0` на проверенный коммит и отправьте его в `origin`. GoReleaser публикует архивы в [GitHub Releases](https://github.com/Peakora-VPN/RayPulse/releases) через встроенный `GITHUB_TOKEN`. При заданном `DOCKERHUB_NAMESPACE` workflow собирает Linux-образы amd64 и arm64. Стабильный тег обновляет `:latest`, prerelease получает отдельный тег. Для развёртывания используйте конкретный тег.
 
 ## Участие в проекте
 
