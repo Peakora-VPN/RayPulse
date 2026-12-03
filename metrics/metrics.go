@@ -9,7 +9,7 @@ import (
 	"sort"
 	"time"
 
-	"xray-checker/logger"
+	"github.com/Peakora-VPN/RayPulse/logger"
 
 	"github.com/prometheus/client_golang/prometheus"
 	"github.com/prometheus/common/expfmt"
@@ -40,6 +40,7 @@ type ProxyMetric struct {
 	CustomLabels map[string]string
 	Online       bool
 	LatencyMs    float64
+	Attempts     uint64
 }
 
 // MetricsSource supplies the current proxy snapshot to the Collector. The checker
@@ -48,7 +49,7 @@ type MetricsSource interface {
 	MetricsSnapshot() []ProxyMetric
 }
 
-// Collector renders xray_proxy_status / xray_proxy_latency_ms from the current
+// Collector renders proxy check metrics from the current
 // proxy snapshot on every scrape. It is an *unchecked* collector (Describe is a
 // no-op) so the registry permits series whose label-name sets differ across the
 // same metric family — required because each proxy may carry different custom
@@ -79,6 +80,8 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 			"Status of proxy connection (1: success, 0: failure)", names, nil)
 		latencyDesc := prometheus.NewDesc("xray_proxy_latency_ms",
 			"Latency of proxy connection in milliseconds, 0 if failed", names, nil)
+		attemptsDesc := prometheus.NewDesc("xray_proxy_check_attempts",
+			"Number of attempts in the last completed proxy check, including the first attempt", names, nil)
 
 		status := 0.0
 		if pm.Online {
@@ -86,6 +89,7 @@ func (c *Collector) Collect(ch chan<- prometheus.Metric) {
 		}
 		ch <- prometheus.MustNewConstMetric(statusDesc, prometheus.GaugeValue, status, values...)
 		ch <- prometheus.MustNewConstMetric(latencyDesc, prometheus.GaugeValue, pm.LatencyMs, values...)
+		ch <- prometheus.MustNewConstMetric(attemptsDesc, prometheus.GaugeValue, float64(pm.Attempts), values...)
 	}
 }
 

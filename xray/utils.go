@@ -1,10 +1,12 @@
 package xray
 
 import (
+	"crypto/sha256"
+	"encoding/json"
 	"sort"
 	"strings"
 
-	"xray-checker/models"
+	"github.com/Peakora-VPN/RayPulse/models"
 )
 
 func PrepareProxyConfigs(proxies []*models.ProxyConfig) {
@@ -21,6 +23,11 @@ func PrepareProxyConfigs(proxies []*models.ProxyConfig) {
 // still detected as a subscription change and triggers a refresh (#124).
 func configSignature(cfg *models.ProxyConfig) string {
 	base := cfg.GenerateStableID()
+	if cfg.VLESSOutbound != nil {
+		raw, _ := json.Marshal(cfg.VLESSOutbound)
+		sum := sha256.Sum256(raw)
+		base += string(sum[:])
+	}
 	if len(cfg.MetricsLabels) == 0 {
 		return base
 	}

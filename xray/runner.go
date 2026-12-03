@@ -6,7 +6,7 @@ import (
 	"os"
 	"strings"
 
-	"xray-checker/logger"
+	"github.com/Peakora-VPN/RayPulse/logger"
 
 	"github.com/xtls/xray-core/common/log"
 	"github.com/xtls/xray-core/core"

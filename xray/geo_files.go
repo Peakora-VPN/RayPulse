@@ -7,7 +7,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"xray-checker/logger"
+	"github.com/Peakora-VPN/RayPulse/logger"
 )
 
 const (

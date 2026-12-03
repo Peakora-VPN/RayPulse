@@ -1,113 +1,63 @@
-# Xray Checker
+# RayPulse
 
-<div align="center">
+[![CI](https://github.com/Peakora-VPN/RayPulse/actions/workflows/ci.yml/badge.svg)](https://github.com/Peakora-VPN/RayPulse/actions/workflows/ci.yml)
+[![GitHub Release](https://img.shields.io/github/v/release/Peakora-VPN/RayPulse)](https://github.com/Peakora-VPN/RayPulse/releases)
+[Русский](README_RU.md)
 
-[![GitHub Release](https://img.shields.io/github/v/release/kutovoys/xray-checker?color=blue)](https://github.com/kutovoys/xray-checker/releases/latest)
-[![GitHub Actions Workflow Status](https://img.shields.io/github/actions/workflow/status/kutovoys/xray-checker/build-publish.yml)](https://github.com/kutovoys/xray-checker/actions/workflows/build-publish.yml)
-[![GitHub Downloads (all assets, all releases)](https://img.shields.io/github/downloads/kutovoys/xray-checker/total?logo=github&color=blue)](https://github.com/kutovoys/xray-checker/releases/latest)
-[![Docker Pulls](https://img.shields.io/docker/pulls/kutovoys/xray-checker?logo=docker&label=pulls)](https://hub.docker.com/r/kutovoys/xray-checker/)
-[![GitHub License](https://img.shields.io/github/license/kutovoys/xray-checker?color=greeen)](https://github.com/kutovoys/xray-checker/blob/main/LICENSE)
-[![ru](https://img.shields.io/badge/lang-ru-blue)](https://github.com/kutovoys/xray-checker/blob/main/README_RU.md)
-[![en](https://img.shields.io/badge/lang-en-red)](https://github.com/kutovoys/xray-checker/blob/main/README.md)
+RayPulse is a fork of [Xray Checker](https://github.com/kutovoys/xray-checker). It checks proxy reachability with embedded Xray-core and reports results through Prometheus, a web dashboard, and a REST API.
 
-</div>
-<div align="center">
+## Features
 
-[![Documentation](https://img.shields.io/badge/Docs-xray--checker.kutovoy.dev-blue)](https://xray-checker.kutovoy.dev/)
-[![DockerHub](https://img.shields.io/badge/DockerHub-kutovoys%2Fxray--checker-blue)](https://hub.docker.com/r/kutovoys/xray-checker/)
-[![Live Demo](https://img.shields.io/badge/Demo-live-green)](https://demo-xray-checker.kutovoy.dev/)
-[![Telegram Chat](https://img.shields.io/badge/Telegram-Chat-blue?logo=telegram&)](https://t.me/+uZCGx_FRY0tiOGIy)
+- VLESS, VMess, Trojan, Shadowsocks, Hysteria 2, SOCKS, HTTP, and WireGuard support.
+- Periodic checks and refreshes from URL subscriptions, Xray JSON, individual share links, or local files and directories.
+- Prometheus metrics, Pushgateway, status endpoints for uptime monitors, and optional Basic Auth.
+- A public status page, customizable web assets, and automatic GeoIP and GeoSite downloads.
 
-</div>
+## Docker quick start
 
-Xray Checker is a tool for monitoring proxy server availability with support for VLESS, VMess, Trojan, and Shadowsocks protocols. It automatically tests connections through Xray Core and provides metrics for Prometheus, as well as API endpoints for integration with monitoring systems.
-
-<div align="center">
-  <img src=".github/screen/xray-checker.webp" alt="Dashboard Screenshot">
-</div>
-
-> [!TIP]
-> **Try the Live Demo:** See Xray Checker in action at [demo-xray-checker.kutovoy.dev](https://demo-xray-checker.kutovoy.dev/)
-
-## 🚀 Key Features
-
-- 🔍 Monitoring of Xray proxy servers (VLESS, VMess, Trojan, Shadowsocks)
-- 🔄 Automatic configuration updates from subscription (multiple subscriptions supported)
-- 📊 Prometheus metrics export with Pushgateway support
-- 🌐 REST API with OpenAPI/Swagger documentation
-- 🌓 Web interface with dark/light theme
-- 🎨 Full web customization (custom logo, styles, or entire template)
-- 📄 Public status page for VPN services (no authentication required)
-- 📥 Endpoints for monitoring system integration (Uptime Kuma, etc.)
-- 🔒 Basic Auth protection for metrics and web interface
-- 🐳 Docker and Docker Compose support
-- 🌍 Automatic geo files management (geoip.dat, geosite.dat)
-- 📝 Flexible configuration loading:
-  - URL subscriptions (base64, JSON)
-  - Share links (vless://, vmess://, trojan://, ss://)
-  - JSON configuration files
-  - Folders with configurations
-
-Full list of features available in the [documentation](https://xray-checker.kutovoy.dev/intro/features).
-
-## 🚀 Quick Start
-
-### Docker
+Set `SUBSCRIPTION_URL` in a local `.env` file. Build the image and start RayPulse.
 
 ```bash
-docker run -d \
-  -e SUBSCRIPTION_URL=https://your-subscription-url/sub \
-  -p 2112:2112 \
-  kutovoys/xray-checker
+docker build -t raypulse:local .
+docker run -d --name raypulse --env-file .env -p 127.0.0.1:2112:2112 \
+  -v raypulse-geo:/app/geo raypulse:local
 ```
 
-### Docker Compose
+Open `http://localhost:2112/` for the dashboard. Prometheus scrapes `/metrics` and availability monitors can use `/health`. For a published image, replace `raypulse:local` with `<dockerhub-namespace>/raypulse:<release-tag>`.
 
-```yaml
-services:
-  xray-checker:
-    image: kutovoys/xray-checker
-    environment:
-      - SUBSCRIPTION_URL=https://your-subscription-url/sub
-    ports:
-      - "2112:2112"
+To retry failed proxy checks, add these settings to `.env` before creating the container.
+
+```dotenv
+PROXY_CHECK_RETRIES=2
+PROXY_CHECK_RETRY_INTERVAL=2s
 ```
 
-Detailed installation and configuration documentation is available at [xray-checker.kutovoy.dev](https://xray-checker.kutovoy.dev/intro/quick-start)
+This gives each proxy up to three attempts per check, with a two-second delay after each failed attempt that is retried. Checks stop at the first success. Retries are disabled by default (`0`), and the default delay is `2s`. Set the delay to `0s` to retry immediately. The dashboard, the proxy API field `attempts`, and the Prometheus gauge `xray_proxy_check_attempts` show the number of attempts in the latest completed check, including the first attempt.
 
-## 📈 Project Statistics
+To measure latency through Xray, set `PROXY_CHECK_METHOD=proxy` for GET or `proxy-head` for HEAD, and set `PROXY_PING_URL` to an HTTP(S) endpoint that responds with 2xx, such as `https://cp.cloudflare.com/generate_204`.
 
-<a href="https://star-history.com/#kutovoys/xray-checker&Date">
- <picture>
-   <source media="(prefers-color-scheme: dark)" srcset="https://api.star-history.com/svg?repos=kutovoys/xray-checker&type=Date&theme=dark" />
-   <source media="(prefers-color-scheme: light)" srcset="https://api.star-history.com/svg?repos=kutovoys/xray-checker&type=Date" />
-   <img alt="Star History Chart" src="https://api.star-history.com/svg?repos=kutovoys/xray-checker&type=Date" />
- </picture>
-</a>
+| `PROXY_PING_MODE` | Latency measured |
+| --- | --- |
+| `default` | First response byte of a single request on a new connection. |
+| `double` | First response byte of the second request, which opens a new connection. |
+| `keepalive` | First response byte of the second request on the same connection. The URL must permit connection reuse. |
 
-## 🤝 Contributing
+`PROXY_TIMEOUT` sets the timeout in seconds for the entire attempt. Retries repeat the selected mode. A warm-up request counts as part of the attempt.
 
-We welcome any contributions to Xray Checker! If you want to help:
+Set `PROXY_CHECK_METHOD=tcp` to time the connection to the node's TCP port, or `PROXY_CHECK_METHOD=icmp` to time an ICMP echo to its host. These checks run directly from RayPulse. Use a proxy ping to verify traffic through the tunnel, especially for UDP transports such as Hysteria 2 and WireGuard. ICMP needs permission to open a ping socket. If Docker denies it on Linux, allow the container's group with `--sysctl "net.ipv4.ping_group_range=1000 1000"` when creating the container.
 
-1. Fork the repository
-2. Create a branch for your changes
-3. Make and test your changes
-4. Create a Pull Request
+## Upgrading from Xray Checker
 
-For more details on how to contribute, read the [contributor's guide](https://xray-checker.kutovoy.dev/contributing/development-guide).
+Update the image reference or executable to `raypulse`. Keep your existing environment variables, API paths, and Prometheus queries using `xray_proxy_*`. If your subscription provider expects the original client identifier, set `SUBSCRIPTION_USER_AGENT=Xray-Checker`. Xray-core 26.11.9 rejects public VLESS endpoints without TLS, REALITY, or VLESS encryption. TLS endpoints require valid certificate verification.
 
-<p align="center">
-Thanks to the all contributors who have helped improve Xray Checker:
-</p>
-<p align="center">
-<a href="https://github.com/kutovoys/xray-checker/graphs/contributors">
-  <img src="https://contrib.rocks/image?repo=kutovoys/xray-checker" />
-</a>
-</p>
-<p align="center">
-  Made with <a rel="noopener noreferrer" target="_blank" href="https://contrib.rocks">contrib.rocks</a>
-</p>
+The container runs as UID `1000`. Use a writable volume at `/app/geo` and grant the UID write access when bind-mounting a host directory. The first start downloads GeoIP and GeoSite from GitHub. Put private subscription URLs in a local `.env` file or in Actions secrets for trusted scheduled checks.
 
-## VPN Recommendation
+## Publishing from the fork
 
-For secure and reliable internet access, we recommend [BlancVPN](https://getblancvpn.com/pricing?promo=klugscl&ref=xc-readme). Use promo code `KLUGSCL` for 15% off your subscription.
+1. Enable workflows in the fork's **Actions** tab and allow the actions used in `.github/workflows/`.
+2. Create a Docker Hub repository called `raypulse`. Set the Actions variable `DOCKERHUB_NAMESPACE` and secrets `DOCKERHUB_USERNAME` and `DOCKERHUB_TOKEN` for image publishing. To sync the Docker Hub description, add `DOCKERHUB_DESCRIPTION_TOKEN` with read/write/delete scope and give the login Admin access to the Docker Hub repository.
+3. Push a release tag, such as `v0.1.0`, on a tested commit. GoReleaser publishes [release archives](https://github.com/Peakora-VPN/RayPulse/releases) using the built-in `GITHUB_TOKEN`. The Docker workflow publishes Linux amd64 and arm64 images if `DOCKERHUB_NAMESPACE` is set. Stable tags update `:latest`, while prerelease tags get their own image tag.
+
+## Contributing
+
+Run `go test ./...` before opening a PR. See the [contribution guide](CONTRIBUTING.md) and [license](LICENSE).

@@ -3,7 +3,7 @@ package web
 import (
 	"testing"
 
-	"xray-checker/config"
+	"github.com/Peakora-VPN/RayPulse/config"
 )
 
 func TestMaskMiddle(t *testing.T) {

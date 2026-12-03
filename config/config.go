@@ -2,6 +2,8 @@ package config
 
 import (
 	"fmt"
+	"net/url"
+	"time"
 
 	"github.com/alecthomas/kong"
 )
@@ -12,8 +14,8 @@ var Version string
 func Parse(version string) {
 	Version = version
 	ctx := kong.Parse(&CLIConfig,
-		kong.Name("xray-checker"),
-		kong.Description("Xray Checker: A Prometheus exporter for monitoring Xray proxies"),
+		kong.Name("raypulse"),
+		kong.Description("RayPulse: A Prometheus exporter for monitoring Xray proxies"),
 		kong.Vars{
 			"version": version,
 		},
@@ -32,17 +34,21 @@ type CLI struct {
 	} `embed:"" prefix:""`
 
 	Proxy struct {
-		CheckInterval    int    `name:"proxy-check-interval" help:"Interval for proxy checks in seconds" default:"300" env:"PROXY_CHECK_INTERVAL"`
-		CheckConcurrency int    `name:"proxy-check-concurrency" help:"Max proxies checked in parallel per cycle (0 = unlimited)" default:"0" env:"PROXY_CHECK_CONCURRENCY"`
-		CheckMethod      string `name:"proxy-check-method" help:"Method for checking proxy, ip, status or download" default:"ip" env:"PROXY_CHECK_METHOD"`
-		IpCheckUrl       string `name:"proxy-ip-check-url" help:"Service URL for IP checking" default:"https://api.ipify.org?format=text" env:"PROXY_IP_CHECK_URL"`
-		StatusCheckUrl   string `name:"proxy-status-check-url" help:"Response status generator, used by check-method=status" default:"http://cp.cloudflare.com/generate_204" env:"PROXY_STATUS_CHECK_URL"`
-		DownloadUrl      string `name:"proxy-download-url" help:"URL for file download checking, used by check-method=download" default:"https://proof.ovh.net/files/1Mb.dat" env:"PROXY_DOWNLOAD_URL"`
-		DownloadTimeout  int    `name:"proxy-download-timeout" help:"Timeout for download checking in seconds" default:"60" env:"PROXY_DOWNLOAD_TIMEOUT"`
-		DownloadMinSize  int64  `name:"proxy-download-min-size" help:"Minimum bytes to download for successful check" default:"51200" env:"PROXY_DOWNLOAD_MIN_SIZE"`
-		Timeout          int    `name:"proxy-timeout" help:"Timeout for IP checking in seconds" default:"30" env:"PROXY_TIMEOUT"`
-		SimulateLatency  bool   `name:"simulate-latency" help:"Whether to add latency to the response" default:"true" env:"SIMULATE_LATENCY"`
-		ResolveDomains   bool   `name:"proxy-resolve-domains" help:"Resolve proxy server domains into IPs and expand configs" env:"PROXY_RESOLVE_DOMAINS"`
+		CheckInterval      int           `name:"proxy-check-interval" help:"Interval for proxy checks in seconds" default:"300" env:"PROXY_CHECK_INTERVAL"`
+		CheckConcurrency   int           `name:"proxy-check-concurrency" help:"Max proxies checked in parallel per cycle (0 = unlimited)" default:"0" env:"PROXY_CHECK_CONCURRENCY"`
+		CheckRetries       int           `name:"proxy-check-retries" help:"Additional attempts after a failed proxy check (0 = disabled)" default:"0" env:"PROXY_CHECK_RETRIES"`
+		CheckRetryInterval time.Duration `name:"proxy-check-retry-interval" help:"Delay between proxy check attempts (e.g. 2s; 0s = immediate)" default:"2s" env:"PROXY_CHECK_RETRY_INTERVAL"`
+		CheckMethod        string        `name:"proxy-check-method" help:"Check method (ip, status, download, proxy, proxy-head, tcp, icmp)" enum:"ip,status,download,proxy,proxy-head,tcp,icmp" default:"ip" env:"PROXY_CHECK_METHOD"`
+		PingMode           string        `name:"proxy-ping-mode" help:"HTTP ping mode (default, double, keepalive)" enum:"default,double,keepalive" default:"default" env:"PROXY_PING_MODE"`
+		PingURL            string        `name:"proxy-ping-url" help:"HTTP(S) URL for proxy or proxy-head checks" default:"https://cp.cloudflare.com/generate_204" env:"PROXY_PING_URL"`
+		IpCheckUrl         string        `name:"proxy-ip-check-url" help:"Service URL for IP checking" default:"https://api.ipify.org?format=text" env:"PROXY_IP_CHECK_URL"`
+		StatusCheckUrl     string        `name:"proxy-status-check-url" help:"Response status generator, used by check-method=status" default:"http://cp.cloudflare.com/generate_204" env:"PROXY_STATUS_CHECK_URL"`
+		DownloadUrl        string        `name:"proxy-download-url" help:"URL for file download checking, used by check-method=download" default:"https://proof.ovh.net/files/1Mb.dat" env:"PROXY_DOWNLOAD_URL"`
+		DownloadTimeout    int           `name:"proxy-download-timeout" help:"Timeout for download checking in seconds" default:"60" env:"PROXY_DOWNLOAD_TIMEOUT"`
+		DownloadMinSize    int64         `name:"proxy-download-min-size" help:"Minimum bytes to download for successful check" default:"51200" env:"PROXY_DOWNLOAD_MIN_SIZE"`
+		Timeout            int           `name:"proxy-timeout" help:"Check attempt timeout in seconds (download has a separate timeout)" default:"30" env:"PROXY_TIMEOUT"`
+		SimulateLatency    bool          `name:"simulate-latency" help:"Whether to add latency to the response" default:"true" env:"SIMULATE_LATENCY"`
+		ResolveDomains     bool          `name:"proxy-resolve-domains" help:"Resolve proxy server domains into IPs and expand configs" env:"PROXY_RESOLVE_DOMAINS"`
 	} `embed:"" prefix:""`
 
 	Xray struct {
@@ -75,6 +81,24 @@ type CLI struct {
 }
 
 func (c *CLI) Validate() error {
+	if c.Proxy.Timeout <= 0 {
+		switch c.Proxy.CheckMethod {
+		case "proxy", "proxy-head", "tcp", "icmp":
+			return fmt.Errorf("--proxy-timeout must be positive for ping checks")
+		}
+	}
+	if c.Proxy.CheckMethod == "proxy" || c.Proxy.CheckMethod == "proxy-head" {
+		target, err := url.ParseRequestURI(c.Proxy.PingURL)
+		if err != nil || target.Hostname() == "" || (target.Scheme != "http" && target.Scheme != "https") {
+			return fmt.Errorf("--proxy-ping-url must be an absolute http or https URL")
+		}
+	}
+	if c.Proxy.CheckRetries < 0 {
+		return fmt.Errorf("--proxy-check-retries must be non-negative")
+	}
+	if c.Proxy.CheckRetryInterval < 0 {
+		return fmt.Errorf("--proxy-check-retry-interval must be non-negative")
+	}
 	if c.Web.Public && !c.Metrics.Protected {
 		return fmt.Errorf("--web-public requires --metrics-protected to be enabled")
 	}
@@ -86,9 +110,9 @@ type VersionFlag string
 func (v VersionFlag) Decode(ctx *kong.DecodeContext) error { return nil }
 func (v VersionFlag) IsBool() bool                         { return true }
 func (v VersionFlag) BeforeApply(app *kong.Kong, vars kong.Vars) error {
-	fmt.Println("Xray Checker: A Prometheus exporter for monitoring Xray proxies")
+	fmt.Println("RayPulse: A Prometheus exporter for monitoring Xray proxies")
 	fmt.Printf("Version:\t %s\n", vars["version"])
-	fmt.Printf("GitHub: https://github.com/kutovoys/xray-checker\n")
+	fmt.Printf("GitHub: https://github.com/Peakora-VPN/RayPulse\n")
 	app.Exit(0)
 	return nil
 }

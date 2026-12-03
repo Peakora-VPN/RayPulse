@@ -7,7 +7,7 @@ import (
 	"path/filepath"
 	"testing"
 
-	"xray-checker/models"
+	"github.com/Peakora-VPN/RayPulse/models"
 
 	"github.com/xtls/xray-core/infra/conf/serial"
 )
@@ -31,10 +31,10 @@ func TestExtractFailingOutboundTag(t *testing.T) {
 func TestGenerateValidatedConfigPrunesUnbuildable(t *testing.T) {
 	good := &models.ProxyConfig{
 		Protocol: "vless", Server: "good.example.com", Port: 443, Name: "good",
-		UUID: "00000000-0000-0000-0000-000000000000", Type: "tcp", Security: "none", Index: 0,
+		UUID: "00000000-0000-0000-0000-000000000000", Type: "tcp", Security: "tls", SNI: "good.example.com", Index: 0,
 	}
 	bad := &models.ProxyConfig{
-		Protocol: "vless", Server: "bad.example.com", Port: 443, Name: "bad",
+		Protocol: "vless", Server: "bad.example.com", Port: 443, Name: " bad",
 		UUID: "00000000-0000-0000-0000-000000000000", Type: "xhttp", Security: "tls", SNI: "bad.example.com",
 		RawXhttpSettings: `{"mode":"bogus-mode","path":"/"}`, Index: 1,
 	}
@@ -51,6 +51,14 @@ func TestGenerateValidatedConfigPrunesUnbuildable(t *testing.T) {
 	data, _ := os.ReadFile(f)
 	if err := validateConfigBuild(data); err != nil {
 		t.Fatalf("written config must be buildable, got: %v", err)
+	}
+
+	if _, err := g.GenerateValidatedConfig([]*models.ProxyConfig{bad}, 20000, f, "none"); err == nil {
+		t.Fatal("expected an error when the new subscription has no buildable proxies")
+	}
+	unchanged, err := os.ReadFile(f)
+	if err != nil || !bytes.Equal(unchanged, data) {
+		t.Fatalf("previous config was not preserved: %v", err)
 	}
 }
 
@@ -89,7 +97,7 @@ func streamSettingsOf(t *testing.T, configBytes []byte) map[string]json.RawMessa
 		t.Fatalf("failed to parse generated config: %v", err)
 	}
 	for _, ob := range parsed.Outbounds {
-		if ob.StreamSettings != nil {
+		if ob.Protocol != "freedom" && ob.StreamSettings != nil {
 			return ob.StreamSettings
 		}
 	}

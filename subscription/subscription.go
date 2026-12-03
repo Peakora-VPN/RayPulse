@@ -5,10 +5,10 @@ import (
 	"net"
 	"sort"
 	"sync"
-	"xray-checker/config"
-	"xray-checker/logger"
-	"xray-checker/models"
-	"xray-checker/xray"
+	"github.com/Peakora-VPN/RayPulse/config"
+	"github.com/Peakora-VPN/RayPulse/logger"
+	"github.com/Peakora-VPN/RayPulse/models"
+	"github.com/Peakora-VPN/RayPulse/xray"
 )
 
 var (

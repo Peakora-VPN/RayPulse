@@ -7,10 +7,11 @@ import (
 	"net/http"
 	"strings"
 	"time"
-	"xray-checker/checker"
-	"xray-checker/config"
-	"xray-checker/models"
-	"xray-checker/xray"
+
+	"github.com/Peakora-VPN/RayPulse/checker"
+	"github.com/Peakora-VPN/RayPulse/config"
+	"github.com/Peakora-VPN/RayPulse/models"
+	"github.com/Peakora-VPN/RayPulse/xray"
 )
 
 //go:embed openapi.yaml
@@ -29,6 +30,7 @@ type ProxyInfo struct {
 	Online          bool                   `json:"online"`
 	LatencyMs       int64                  `json:"latencyMs"`
 	LastCheck       int64                  `json:"lastCheck"`
+	Attempts        uint64                 `json:"attempts"`
 	MetricsLabels   map[string]string      `json:"metricsLabels,omitempty"`
 	GeneratedConfig map[string]interface{} `json:"generatedConfig,omitempty"`
 }
@@ -40,6 +42,7 @@ type PublicProxyInfo struct {
 	Online    bool   `json:"online"`
 	LatencyMs int64  `json:"latencyMs"`
 	LastCheck int64  `json:"lastCheck"`
+	Attempts  uint64 `json:"attempts"`
 }
 
 type StatusResponse struct {
@@ -52,6 +55,9 @@ type StatusResponse struct {
 type ConfigResponse struct {
 	CheckInterval              int      `json:"checkInterval"`
 	CheckMethod                string   `json:"checkMethod"`
+	PingMode                   string   `json:"pingMode"`
+	CheckRetries               int      `json:"checkRetries"`
+	CheckRetryInterval         string   `json:"checkRetryInterval"`
 	Timeout                    int      `json:"timeout"`
 	StartPort                  int      `json:"startPort"`
 	SubscriptionUpdate         bool     `json:"subscriptionUpdate"`
@@ -94,7 +100,7 @@ func writeError(w http.ResponseWriter, message string, code int) {
 	})
 }
 
-func toProxyInfo(proxy *models.ProxyConfig, online bool, latency time.Duration, lastCheck int64, startPort int, includeDetails bool) ProxyInfo {
+func toProxyInfo(proxy *models.ProxyConfig, result checker.CheckResult, startPort int, includeDetails bool) ProxyInfo {
 	info := ProxyInfo{
 		Index:         proxy.Index,
 		StableID:      proxy.StableID,
@@ -105,9 +111,10 @@ func toProxyInfo(proxy *models.ProxyConfig, online bool, latency time.Duration, 
 		Port:          proxy.Port,
 		Protocol:      proxy.Protocol,
 		ProxyPort:     startPort + proxy.Index,
-		Online:        online,
-		LatencyMs:     latency.Milliseconds(),
-		LastCheck:     lastCheck,
+		Online:        result.Online,
+		LatencyMs:     result.Latency.Milliseconds(),
+		LastCheck:     result.LastCheck,
+		Attempts:      result.Attempts,
 		MetricsLabels: proxy.MetricsLabels,
 	}
 	if includeDetails {
@@ -210,14 +217,15 @@ func APIPublicProxiesHandler(proxyChecker *checker.ProxyChecker) http.HandlerFun
 		result := make([]PublicProxyInfo, 0, len(proxies))
 
 		for _, proxy := range proxies {
-			status, latency, lastCheck, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
+			check, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
 			result = append(result, PublicProxyInfo{
 				StableID:  proxy.StableID,
 				Name:      proxy.Name,
 				GroupName: proxy.GroupName,
-				Online:    status,
-				LatencyMs: latency.Milliseconds(),
-				LastCheck: lastCheck,
+				Online:    check.Online,
+				LatencyMs: check.Latency.Milliseconds(),
+				LastCheck: check.LastCheck,
+				Attempts:  check.Attempts,
 			})
 		}
 
@@ -239,8 +247,8 @@ func APIProxiesHandler(proxyChecker *checker.ProxyChecker, startPort int) http.H
 		includeDetails := shouldShowServerDetails()
 
 		for _, proxy := range proxies {
-			status, latency, lastCheck, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
-			result = append(result, toProxyInfo(proxy, status, latency, lastCheck, startPort, includeDetails))
+			check, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
+			result = append(result, toProxyInfo(proxy, check, startPort, includeDetails))
 		}
 
 		writeJSON(w, result)
@@ -277,8 +285,8 @@ func APIProxyHandler(proxyChecker *checker.ProxyChecker, startPort int) http.Han
 			return
 		}
 
-		status, latency, lastCheck, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
-		writeJSON(w, toProxyInfo(proxy, status, latency, lastCheck, startPort, shouldShowServerDetails()))
+		check, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
+		writeJSON(w, toProxyInfo(proxy, check, startPort, shouldShowServerDetails()))
 	}
 }
 
@@ -298,11 +306,11 @@ func APIStatusHandler(proxyChecker *checker.ProxyChecker) http.HandlerFunc {
 		var latencyCount int
 
 		for _, proxy := range proxies {
-			status, latency, _, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
-			if status {
+			check, _ := proxyChecker.GetProxyResultByStableID(proxy.StableID)
+			if check.Online {
 				online++
-				if latency > 0 {
-					totalLatency += latency.Milliseconds()
+				if check.Latency > 0 {
+					totalLatency += check.Latency.Milliseconds()
 					latencyCount++
 				}
 			} else {
@@ -337,6 +345,9 @@ func APIConfigHandler(proxyChecker *checker.ProxyChecker) http.HandlerFunc {
 		writeJSON(w, ConfigResponse{
 			CheckInterval:              config.CLIConfig.Proxy.CheckInterval,
 			CheckMethod:                config.CLIConfig.Proxy.CheckMethod,
+			PingMode:                   config.CLIConfig.Proxy.PingMode,
+			CheckRetries:               config.CLIConfig.Proxy.CheckRetries,
+			CheckRetryInterval:         config.CLIConfig.Proxy.CheckRetryInterval.String(),
 			Timeout:                    config.CLIConfig.Proxy.Timeout,
 			StartPort:                  config.CLIConfig.Xray.StartPort,
 			SubscriptionUpdate:         config.CLIConfig.Subscription.Update,
@@ -434,7 +445,7 @@ const swaggerUIHTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Xray Checker API</title>
+  <title>RayPulse API</title>
   <style>
     body { margin: 0; padding: 0; }
     .swagger-ui .topbar { display: none; }

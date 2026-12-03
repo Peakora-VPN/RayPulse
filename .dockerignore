@@ -1,0 +1,13 @@
+**
+!LICENSE
+!go.mod
+!go.sum
+!main.go
+!checker/
+!config/
+!logger/
+!metrics/
+!models/
+!subscription/
+!web/
+!xray/

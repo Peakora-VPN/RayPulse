@@ -10,9 +10,9 @@ import (
 	"sync"
 	"time"
 
-	"xray-checker/logger"
-	"xray-checker/metrics"
-	"xray-checker/models"
+	"github.com/Peakora-VPN/RayPulse/logger"
+	"github.com/Peakora-VPN/RayPulse/metrics"
+	"github.com/Peakora-VPN/RayPulse/models"
 )
 
 type ProxyChecker struct {
@@ -21,7 +21,7 @@ type ProxyChecker struct {
 	ipCheck          string
 	currentIP        string
 	httpClient       *http.Client
-	results          sync.Map // proxyMetricLabels -> proxyResult
+	results          sync.Map // proxyMetricLabels -> CheckResult
 	ipInitialized    bool
 	ipCheckTimeout   int
 	genMethodURL     string
@@ -30,20 +30,30 @@ type ProxyChecker struct {
 	downloadMinSize  int64
 	checkMethod      string
 	checkConcurrency int // max proxies checked in parallel per cycle; 0 = unlimited
+	retry            RetryPolicy
+	ping             PingOptions
 	mu               sync.RWMutex
 }
 
-// proxyResult is the latest check outcome for one proxy. Metrics are rendered from
-// these at scrape time (a pull model), so there is no separate metric state to keep
-// in sync and no series to delete — the metrics collector simply reflects whatever
-// results exist for the current proxy set.
-type proxyResult struct {
-	status    bool
-	latency   time.Duration
-	lastCheck time.Time
+type PingOptions struct {
+	URL  string
+	Mode string
 }
 
-func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL string, ipCheckTimeout int, genMethodURL string, downloadURL string, downloadTimeout int, downloadMinSize int64, checkMethod string, checkConcurrency int) *ProxyChecker {
+type RetryPolicy struct {
+	Count    int // additional attempts after a failed check
+	Interval time.Duration
+}
+
+// CheckResult is the outcome of the last completed check for one proxy.
+type CheckResult struct {
+	Online    bool
+	Latency   time.Duration
+	LastCheck int64 // Unix timestamp in seconds
+	Attempts  uint64
+}
+
+func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL string, ipCheckTimeout int, genMethodURL string, downloadURL string, downloadTimeout int, downloadMinSize int64, checkMethod string, checkConcurrency int, retry RetryPolicy, ping PingOptions) *ProxyChecker {
 	return &ProxyChecker{
 		proxies:   proxies,
 		startPort: startPort,
@@ -58,6 +68,8 @@ func NewProxyChecker(proxies []*models.ProxyConfig, startPort int, ipCheckURL st
 		downloadMinSize:  downloadMinSize,
 		checkMethod:      checkMethod,
 		checkConcurrency: checkConcurrency,
+		retry:            retry,
+		ping:             ping,
 	}
 }
 
@@ -115,66 +127,61 @@ func (pc *ProxyChecker) checkProxyInternal(proxy *models.ProxyConfig) {
 	}
 
 	metricKey := proxyMetricKey(proxy)
-
-	storeResult := func(status bool, latency time.Duration) {
-		pc.results.Store(metricKey, proxyResult{
-			status:    status,
-			latency:   latency,
-			lastCheck: time.Now(),
-		})
-	}
-
-	setFailed := func() {
-		storeResult(false, 0)
-	}
-
-	proxyURL := fmt.Sprintf("socks5://127.0.0.1:%d", pc.startPort+proxy.Index)
-	proxyURLParsed, err := url.Parse(proxyURL)
-	if err != nil {
-		logger.Error("Error parsing proxy URL %s: %v", proxyURL, err)
-		setFailed()
-
-		return
-	}
-
-	client := &http.Client{
-		Transport: &http.Transport{
-			Proxy:             http.ProxyURL(proxyURLParsed),
-			DisableKeepAlives: true,
-		},
-		Timeout: time.Second * time.Duration(pc.ipCheckTimeout),
-	}
-
-	var checkSuccess bool
-	var checkErr error
-	var logMessage string
-	var latency time.Duration
-
-	if pc.checkMethod == "ip" {
-		checkSuccess, logMessage, latency, checkErr = pc.checkByIP(client)
-	} else if pc.checkMethod == "status" {
-		checkSuccess, logMessage, latency, checkErr = pc.checkByGen(client)
-	} else if pc.checkMethod == "download" {
-		checkSuccess, logMessage, latency, checkErr = pc.checkByDownload(client)
-	} else {
+	check := pc.probe(proxy)
+	if check == nil {
 		logger.Error("Invalid check method: %s", pc.checkMethod)
 		return
 	}
 
-	if checkErr != nil {
-		logger.Error("%s | %v", proxy.Name, checkErr)
-		setFailed()
+	var result CheckResult
+	for remaining := pc.retry.Count; ; remaining-- {
+		result.Attempts++
+		success, message, latency, err := check()
+		if success && err == nil {
+			result.Online = true
+			result.Latency = latency
+			logger.Result("%s | Success | %s | Latency: %s | Attempts: %d", proxy.Name, message, latency, result.Attempts)
+			break
+		}
+		if remaining <= 0 {
+			if err != nil {
+				logger.Error("%s | %v | Attempts: %d", proxy.Name, err, result.Attempts)
+			} else {
+				logger.Error("%s | Failed | %s | Latency: %s | Attempts: %d", proxy.Name, message, latency, result.Attempts)
+			}
+			break
+		}
+		time.Sleep(pc.retry.Interval)
+	}
+	result.LastCheck = time.Now().Unix()
+	pc.results.Store(metricKey, result)
+}
 
-		return
+func (pc *ProxyChecker) probe(proxy *models.ProxyConfig) func() (bool, string, time.Duration, error) {
+	if pc.checkMethod == "tcp" || pc.checkMethod == "icmp" {
+		return func() (bool, string, time.Duration, error) { return pc.checkDirectPing(proxy) }
 	}
 
-	if !checkSuccess {
-		logger.Error("%s | Failed | %s | Latency: %s", proxy.Name, logMessage, latency)
-		setFailed()
-	} else {
-		logger.Result("%s | Success | %s | Latency: %s", proxy.Name, logMessage, latency)
-		storeResult(true, latency)
+	proxyURL := &url.URL{Scheme: "socks5", Host: fmt.Sprintf("127.0.0.1:%d", pc.startPort+proxy.Index)}
+	transport := &http.Transport{Proxy: http.ProxyURL(proxyURL), DisableKeepAlives: true}
+	client := &http.Client{Transport: transport, Timeout: time.Duration(pc.ipCheckTimeout) * time.Second}
+
+	var check func(*http.Client) (bool, string, time.Duration, error)
+	switch pc.checkMethod {
+	case "ip":
+		check = pc.checkByIP
+	case "status":
+		check = pc.checkByGen
+	case "proxy", "proxy-head":
+		transport.DisableKeepAlives = pc.ping.Mode != "keepalive"
+		client.CheckRedirect = func(*http.Request, []*http.Request) error { return http.ErrUseLastResponse }
+		check = pc.checkByProxyPing
+	case "download":
+		check = pc.checkByDownload
+	default:
+		return nil
 	}
+	return func() (bool, string, time.Duration, error) { return check(client) }
 }
 
 func (pc *ProxyChecker) checkByIP(client *http.Client) (bool, string, time.Duration, error) {
@@ -209,19 +216,46 @@ func (pc *ProxyChecker) checkByIP(client *http.Client) (bool, string, time.Durat
 }
 
 func (pc *ProxyChecker) checkByGen(client *http.Client) (bool, string, time.Duration, error) {
-	req, err := http.NewRequest("GET", pc.genMethodURL, nil)
+	return checkHTTP(context.Background(), client, http.MethodGet, pc.genMethodURL, false, false)
+}
+
+func (pc *ProxyChecker) checkByProxyPing(client *http.Client) (bool, string, time.Duration, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), client.Timeout)
+	defer cancel()
+	defer client.CloseIdleConnections()
+
+	method := http.MethodGet
+	if pc.checkMethod == "proxy-head" {
+		method = http.MethodHead
+	}
+	keepAlive := pc.ping.Mode == "keepalive"
+	if keepAlive || pc.ping.Mode == "double" {
+		ok, message, latency, err := checkHTTP(ctx, client, method, pc.ping.URL, keepAlive, false)
+		if !ok {
+			return false, message, latency, err
+		}
+	}
+	return checkHTTP(ctx, client, method, pc.ping.URL, false, keepAlive)
+}
+
+func checkHTTP(ctx context.Context, client *http.Client, method, target string, drainBody, requireReuse bool) (bool, string, time.Duration, error) {
+	req, err := http.NewRequestWithContext(ctx, method, target, nil)
 	if err != nil {
 		return false, "", 0, err
 	}
 
 	var ttfb time.Duration
+	var reused bool
 	start := time.Now()
 	trace := &httptrace.ClientTrace{
+		GotConn: func(info httptrace.GotConnInfo) {
+			reused = info.Reused
+		},
 		GotFirstResponseByte: func() {
 			ttfb = time.Since(start)
 		},
 	}
-	req = req.WithContext(httptrace.WithClientTrace(context.Background(), trace))
+	req = req.WithContext(httptrace.WithClientTrace(ctx, trace))
 
 	resp, err := client.Do(req)
 	if err != nil {
@@ -230,7 +264,18 @@ func (pc *ProxyChecker) checkByGen(client *http.Client) (bool, string, time.Dura
 	defer resp.Body.Close()
 
 	logMessage := fmt.Sprintf("Status: %d", resp.StatusCode)
-	return resp.StatusCode >= 200 && resp.StatusCode < 300, logMessage, ttfb, nil
+	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
+		return false, logMessage, ttfb, nil
+	}
+	if requireReuse && !reused {
+		return false, "Ping URL did not reuse the connection", ttfb, nil
+	}
+	if drainBody {
+		if _, err := io.Copy(io.Discard, resp.Body); err != nil {
+			return false, "", ttfb, err
+		}
+	}
+	return true, logMessage, ttfb, nil
 }
 
 func (pc *ProxyChecker) checkByDownload(client *http.Client) (bool, string, time.Duration, error) {
@@ -349,7 +394,7 @@ func (pc *ProxyChecker) MetricsSnapshot() []metrics.ProxyMetric {
 			// Not checked yet: no series until the first result, matching prior behavior.
 			continue
 		}
-		r := v.(proxyResult)
+		r := v.(CheckResult)
 		out = append(out, metrics.ProxyMetric{
 			Protocol:     key.protocol,
 			Address:      key.address,
@@ -358,17 +403,20 @@ func (pc *ProxyChecker) MetricsSnapshot() []metrics.ProxyMetric {
 			StableID:     key.stableID,
 			GroupName:    key.groupName,
 			CustomLabels: proxy.MetricsLabels,
-			Online:       r.status,
-			LatencyMs:    float64(r.latency.Milliseconds()),
+			Online:       r.Online,
+			LatencyMs:    float64(r.Latency.Milliseconds()),
+			Attempts:     r.Attempts,
 		})
 	}
 	return out
 }
 
 func (pc *ProxyChecker) CheckAllProxies() {
-	if _, err := pc.GetCurrentIP(); err != nil {
-		logger.Warn("Error getting current IP: %v", err)
-		return
+	if pc.checkMethod == "ip" {
+		if _, err := pc.GetCurrentIP(); err != nil {
+			logger.Warn("Error getting current IP: %v", err)
+			return
+		}
 	}
 
 	pc.mu.RLock()
@@ -405,15 +453,13 @@ func runBoundedChecks(proxies []*models.ProxyConfig, concurrency int, check func
 	wg.Wait()
 }
 
-// GetProxyResultByStableID returns the latest check outcome for the proxy with the
-// given stable_id: online status, latency, last-check time as a Unix timestamp in
-// seconds (0 if never checked), and whether a result was found.
+// GetProxyResultByStableID returns the latest completed check outcome for a proxy.
 //
 // Lookup is by the unique stable_id (and the full metric key it maps to), the same
 // key /metrics uses — so proxies that share a display name are never confused. A
 // previous name-based lookup returned the first same-named proxy's result, making
 // /config/{id}, the dashboard and the JSON API disagree with /metrics (issue #172).
-func (pc *ProxyChecker) GetProxyResultByStableID(stableID string) (bool, time.Duration, int64, bool) {
+func (pc *ProxyChecker) GetProxyResultByStableID(stableID string) (CheckResult, bool) {
 	pc.mu.RLock()
 	var metricKey proxyMetricLabels
 	found := false
@@ -430,20 +476,15 @@ func (pc *ProxyChecker) GetProxyResultByStableID(stableID string) (bool, time.Du
 	pc.mu.RUnlock()
 
 	if !found {
-		return false, 0, 0, false
+		return CheckResult{}, false
 	}
 
 	v, ok := pc.results.Load(metricKey)
 	if !ok {
-		return false, 0, 0, false
+		return CheckResult{}, false
 	}
 
-	r := v.(proxyResult)
-	var lastCheck int64
-	if !r.lastCheck.IsZero() {
-		lastCheck = r.lastCheck.Unix()
-	}
-	return r.status, r.latency, lastCheck, true
+	return v.(CheckResult), true
 }
 
 func (pc *ProxyChecker) GetProxyByStableID(stableID string) (*models.ProxyConfig, bool) {

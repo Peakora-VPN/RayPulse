@@ -4,8 +4,43 @@ import (
 	"encoding/base64"
 	"testing"
 
-	"xray-checker/models"
+	"github.com/Peakora-VPN/RayPulse/models"
 )
+
+func TestParseShareSubscriptionSkipsInvalidLinks(t *testing.T) {
+	const links = "vless://not-a-proxy\n" +
+		"vless://12345678-abcd-abcd-abcd-123456789abc@example.com:443?security=tls&sni=example.com#ready"
+
+	for _, source := range []string{links, base64.StdEncoding.EncodeToString([]byte(links))} {
+		result, err := NewParser().Parse(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Configs) != 1 {
+			t.Fatalf("got %d proxies, want 1", len(result.Configs))
+		}
+		proxy := result.Configs[0]
+		if proxy.Name != "ready" || proxy.Server != "example.com" || proxy.Protocol != "vless" || proxy.Security != "tls" {
+			t.Fatalf("unexpected proxy: %+v", proxy)
+		}
+	}
+}
+
+func TestParseRealityPublicKey(t *testing.T) {
+	const key = "jnsDTya4elAlV-czGFJbvOHJFdXWn7MGGwmKzZ_hoTQ"
+	const link = "vless://12345678-abcd-abcd-abcd-123456789abc@example.com:443" +
+		"?security=reality&sni=example.com&fp=chrome&pbk=" + key
+	const config = `{"outbounds":[{"protocol":"vless","settings":{"address":"example.com","port":443,"id":"12345678-abcd-abcd-abcd-123456789abc"},"streamSettings":{"security":"reality","realitySettings":{"publicKey":"` + key + `"}}}]}`
+	for _, source := range []string{link, config} {
+		result, err := NewParser().Parse(source)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if len(result.Configs) != 1 || result.Configs[0].PublicKey != key {
+			t.Fatal("expected the REALITY client key")
+		}
+	}
+}
 
 func node(name, server string, port int) *models.ProxyConfig {
 	return &models.ProxyConfig{Name: name, Server: server, Port: port, Protocol: "vless"}
