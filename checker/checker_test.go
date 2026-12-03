@@ -1,10 +1,12 @@
 package checker
 
 import (
+	"errors"
 	"fmt"
 	"net"
 	"net/http"
 	"net/http/httptest"
+	"os"
 	"os/exec"
 	"runtime"
 	"strings"
@@ -199,8 +201,16 @@ func TestICMPPing(t *testing.T) {
 			proxy.Port = 0
 			pc := NewProxyChecker([]*models.ProxyConfig{proxy}, 0, "", 2, "", "", 0, 0, "icmp", 0, RetryPolicy{}, PingOptions{})
 			pc.CheckAllProxies()
-			if result, found := pc.GetProxyResultByStableID(proxy.StableID); !found || !result.Online || result.Attempts != 1 {
+			result, found := pc.GetProxyResultByStableID(proxy.StableID)
+			if !found || result.Attempts != 1 {
 				t.Fatalf("ICMP loopback: got %+v, found=%v", result, found)
+			}
+			if !result.Online {
+				_, _, _, err := pc.checkDirectPing(proxy)
+				if errors.Is(err, os.ErrPermission) {
+					t.Skipf("runner does not permit ICMP sockets: %v", err)
+				}
+				t.Fatalf("ICMP loopback is offline: %+v (probe error: %v)", result, err)
 			}
 		})
 	}
